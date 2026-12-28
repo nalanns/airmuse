@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirMuse</title>
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Rubik:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="vendor/Tone.js" defer></script>
+<script src="js/app.js" type="module"></script>
+</head>
+<body>
+<header id="top" hidden>
+  <button id="brand" class="brand">AirMuse</button>
+  <span id="who"></span>
+  <button id="logout" class="quiet">Sign out</button>
+</header>
+<p id="toast" role="alert" hidden></p>
+<main>
+  <section id="login" hidden>
+    <div class="pitch">
+      <h1>AirMuse</h1>
+      <p>Play songs in the air. Sing them. Beat your friends.</p>
+    </div>
+    <div class="card signin">
+      <div id="qr-login">
+        <h2>Scan to sign in</h2>
+        <div id="qr" class="qr"></div>
+        <p>Open the AirMuse app on your phone and scan this code.</p>
+      </div>
+      <form id="account" hidden>
+        <h2 id="account-title">Sign in</h2>
+        <label>Username<input id="username" autocomplete="username" maxlength="20" required></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+        <button id="account-submit" class="primary">Sign in</button>
+        <button id="account-switch" type="button" class="quiet">Create an account</button>
+      </form>
+      <button id="login-switch" class="quiet">Sign in without the phone</button>
+    </div>
+  </section>
+
+  <section id="home" hidden>
+    <div>
+      <h2>Songs</h2>
+      <button id="record-open" class="primary">Record your own song</button>
+      <ul id="songs"></ul>
+    </div>
+    <div class="card detail">
+      <h2 id="song-title"></h2>
+      <p id="song-info"></p>
+      <div class="modes">
+        <button id="play" class="mode play"><b>Play</b><span>with your hands</span></button>
+        <button id="sing" class="mode sing"><b>Sing</b><span id="sing-info">with your voice</span></button>
+        <button id="host" class="mode live"><b>Live room</b><span>everyone joins by phone</span></button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button id="tab-play" role="tab">Play ranking</button>
+        <button id="tab-sing" role="tab">Sing ranking</button>
+      </div>
+      <ol id="leaderboard" class="ranking"></ol>
+      <div class="actions">
+        <button id="song-words" class="quiet" hidden>Change the words</button>
+        <button id="song-delete" class="quiet" hidden>Delete this song</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="record" hidden>
+    <div class="card">
+      <h2 id="record-heading">Record your own song</h2>
+      <label>Song name<input id="record-title" maxlength="100" autocomplete="off"></label>
+      <label>Words, one line per row (you can leave this empty)<textarea id="record-words" rows="9"></textarea></label>
+    </div>
+    <div>
+      <canvas id="record-notes" width="1100" height="400"></canvas>
+      <p id="record-status" role="status"></p>
+      <div class="actions">
+        <button id="record-start" class="primary big">Start recording</button>
+        <button id="record-listen" hidden>Listen</button>
+        <button id="record-save" class="save" hidden>Save</button>
+        <button id="record-back" class="quiet">Songs</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="lobby" hidden>
+    <div class="card join-card">
+      <h2>Join the room</h2>
+      <div id="room-qr" class="qr"></div>
+      <p id="room-code" class="code"></p>
+      <p id="room-link"></p>
+    </div>
+    <div>
+      <h2 id="room-song"></h2>
+      <p id="room-count"></p>
+      <ul id="room-players" class="chips"></ul>
+      <label class="check"><input id="host-plays" type="checkbox"> Play along with my hands</label>
+      <p id="host-camera"></p>
+      <button id="room-start" class="primary big">Start</button>
+      <button id="room-leave" class="quiet">Close the room</button>
+    </div>
+  </section>
+
+  <section id="stage" hidden>
+    <div id="screen">
+      <video id="video" playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <div id="ready" class="overlay" hidden>
+        <h2 id="ready-title"></h2>
+        <ul id="ready-help"></ul>
+        <label id="left-choice" class="check"><input id="left-hand" type="checkbox"> Change octaves with my left hand (harder)</label>
+        <label id="music-choice" class="check"><input id="music" type="checkbox" checked> Play the band (headphones work best)</label>
+        <label id="guide-choice" class="check"><input id="guide" type="checkbox"> Play the melody too</label>
+        <button id="ready-words" hidden>This song has no words yet. Add them</button>
+        <p id="ready-status"></p>
+        <button id="ready-start" class="primary big">Start</button>
+      </div>
+      <div id="result" class="overlay" hidden>
+        <p id="result-song"></p>
+        <p id="result-points" class="score"></p>
+        <p id="result-detail"></p>
+        <p id="result-note"></p>
+        <div class="actions">
+          <button id="again" class="primary">Play again</button>
+          <button id="back" class="quiet">Songs</button>
+        </div>
+      </div>
+    </div>
+    <aside>
+      <h2 id="side-title"></h2>
+      <p id="points" class="score">0</p>
+      <h3 id="side-list-title"></h3>
+      <ol id="side-list" class="ranking"></ol>
+      <button id="quit" class="quiet">Stop</button>
+    </aside>
+  </section>
+</main>
+</body>
+</html>

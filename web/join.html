@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>AirMuse live room</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Rubik:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/join.js" type="module"></script>
+</head>
+<body class="phone">
+<p id="toast" role="alert" hidden></p>
+<main>
+  <section id="enter">
+    <h1>AirMuse</h1>
+    <form id="enter-form">
+      <label>Room code<input id="code" autocapitalize="characters" autocomplete="off" maxlength="4" required></label>
+      <label>Your name<input id="name" autocomplete="nickname" maxlength="20" required></label>
+      <button class="primary big">Join</button>
+    </form>
+  </section>
+  <section id="waiting" hidden>
+    <p class="hello">You are in, <b id="my-name"></b></p>
+    <h2 id="waiting-song"></h2>
+    <p>Tap a button when its note reaches the line.</p>
+    <p class="muted">Keep this screen open. The song starts on the big screen.</p>
+  </section>
+  <section id="tapping" hidden>
+    <div class="phone-top"><span id="my-rank"></span><b id="my-points">0</b></div>
+    <canvas id="pads"></canvas>
+  </section>
+  <section id="ended" hidden>
+    <p id="end-rank" class="score"></p>
+    <p id="end-points"></p>
+    <ol id="end-list" class="ranking"></ol>
+    <p class="muted">Stay here for the next round.</p>
+  </section>
+</main>
+</body>
+</html>

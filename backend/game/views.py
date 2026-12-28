@@ -1,0 +1,215 @@
+from django.conf import settings
+from django.contrib.auth import authenticate, get_user_model
+from django.db import IntegrityError, transaction
+from django.db.models import Max, Q
+from django.shortcuts import get_object_or_404
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.exceptions import AuthenticationFailed, ValidationError
+from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly
+from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
+
+from .models import LOGIN_CODE_LIFETIME, LoginCode, Mode, Score, SessionToken, Song, digest
+from .scoring import summarize
+from .serializers import (
+    RecordedSongSerializer,
+    RegisterSerializer,
+    ScoreSerializer,
+    SongSerializer,
+    SubmitScoreSerializer,
+    WordsSerializer,
+)
+
+LEADERBOARD_SIZE = 20
+MAX_RECORDINGS = 20
+
+
+class AuthThrottle(ScopedRateThrottle):
+    scope = "auth"
+
+    def allow_request(self, request, view):
+        view.throttle_scope = self.scope
+        return super().allow_request(request, view)
+
+
+def session(user):
+    return {"token": SessionToken.issue(user), "username": user.username}
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def health(request):
+    return Response({"status": "ok", "songs": Song.objects.count()})
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def config(request):
+    return Response({"public_url": settings.PUBLIC_URL})
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+@throttle_classes([AuthThrottle])
+def register(request):
+    form = RegisterSerializer(data=request.data)
+    form.is_valid(raise_exception=True)
+    try:
+        with transaction.atomic():
+            user = get_user_model().objects.create_user(**form.validated_data)
+    except IntegrityError as error:
+        raise ValidationError({"username": ["This username is taken."]}) from error
+    return Response(session(user), status=status.HTTP_201_CREATED)
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+@throttle_classes([AuthThrottle])
+def login(request):
+    username, password = request.data.get("username"), request.data.get("password")
+    if not isinstance(username, str) or not isinstance(password, str):
+        raise ValidationError({"detail": "Enter your username and password."})
+    user = authenticate(request, username=username, password=password)
+    if user is None:
+        raise AuthenticationFailed("Wrong username or password.")
+    return Response(session(user))
+
+
+@api_view(["POST"])
+def logout(request):
+    request.auth.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+@throttle_classes([AuthThrottle])
+def create_login_code(request):
+    login_code, secret = LoginCode.issue()
+    return Response(
+        {
+            "code": login_code.code,
+            "secret": secret,
+            "expires_in": int(LOGIN_CODE_LIFETIME.total_seconds()),
+        },
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(["POST"])
+def approve_login_code(request, code):
+    login_code = LoginCode.objects.filter(code=code).first()
+    if login_code is None or login_code.expired:
+        return Response({"detail": "This QR code has expired."}, status=status.HTTP_410_GONE)
+    approved = LoginCode.objects.filter(pk=login_code.pk, user=None).update(user=request.user)
+    if not approved:
+        return Response(
+            {"detail": "This QR code was already used."}, status=status.HTTP_409_CONFLICT
+        )
+    return Response({"status": "approved"})
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def claim_login_code(request, code):
+    secret = request.data.get("secret")
+    login_code = LoginCode.objects.filter(
+        code=code, secret_hash=digest(secret if isinstance(secret, str) else "")
+    ).first()
+    if login_code is None or login_code.expired:
+        return Response({"detail": "This QR code has expired."}, status=status.HTTP_410_GONE)
+    if login_code.user is None:
+        return Response({"status": "pending"})
+    deleted, _ = LoginCode.objects.filter(pk=login_code.pk).delete()
+    if not deleted:
+        return Response({"detail": "This QR code was already used."}, status=status.HTTP_410_GONE)
+    return Response({"status": "approved", **session(login_code.user)})
+
+
+@api_view(["GET"])
+def me(request):
+    return Response({"username": request.user.username})
+
+
+class SongList(APIView):
+    permission_classes = [IsAuthenticatedOrReadOnly]
+
+    def get(self, request):
+        return Response(SongSerializer(Song.objects.select_related("author"), many=True).data)
+
+    def post(self, request):
+        form = RecordedSongSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        if request.user.songs.count() >= MAX_RECORDINGS:
+            raise ValidationError({"detail": f"You can keep {MAX_RECORDINGS} recordings."})
+        song = form.save(author=request.user)
+        return Response(SongSerializer(song).data, status=status.HTTP_201_CREATED)
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def song_music(request, song_id):
+    return Response(get_object_or_404(Song, pk=song_id).music)
+
+
+@api_view(["PUT"])
+def song_words(request, song_id):
+    editable = Q(author=request.user) | Q(slug__startswith=Song.OWN)
+    song = get_object_or_404(Song.objects.filter(editable), pk=song_id)
+    form = WordsSerializer(song, data=request.data)
+    form.is_valid(raise_exception=True)
+    return Response(SongSerializer(form.save()).data)
+
+
+@api_view(["DELETE"])
+def delete_song(request, song_id):
+    get_object_or_404(request.user.songs, pk=song_id).delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def leaderboard(request, song_id):
+    song = get_object_or_404(Song, pk=song_id)
+    mode = request.query_params.get("mode", Mode.PLAY)
+    if mode not in Mode.values:
+        raise ValidationError({"mode": "Unknown mode."})
+    best = (
+        song.scores.filter(mode=mode)
+        .order_by()
+        .values("user_id", "user__username")
+        .annotate(points=Max("points"))
+        .order_by("-points", "user__username")
+    )
+    rows = [
+        {"rank": rank, "username": row["user__username"], "points": row["points"]}
+        for rank, row in enumerate(best, start=1)
+    ]
+    user = request.user
+    own = next((row for row in rows if row["username"] == user.username), None)
+    return Response({"rows": rows[:LEADERBOARD_SIZE], "me": own})
+
+
+@api_view(["POST"])
+def submit_score(request):
+    form = SubmitScoreSerializer(data=request.data)
+    form.is_valid(raise_exception=True)
+    song, mode = form.validated_data["song"], form.validated_data["mode"]
+    points, accuracy = summarize(mode, form.validated_data["results"])
+    previous = Score.objects.filter(user=request.user, song=song, mode=mode)
+    best = previous.aggregate(best=Max("points"))["best"]
+    score = Score.objects.create(
+        user=request.user, song=song, mode=mode, points=points, accuracy=accuracy
+    )
+    return Response(
+        {**ScoreSerializer(score).data, "personal_best": best is None or points > best},
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(["GET"])
+def my_scores(request):
+    scores = request.user.scores.select_related("song")[:50]
+    return Response(ScoreSerializer(scores, many=True).data)

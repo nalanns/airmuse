@@ -1,0 +1,7 @@
+.git
+.env
+mobile
+**/__pycache__
+**/.venv
+**/*.sqlite3*
+web/tests

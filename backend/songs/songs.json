@@ -1,0 +1,93 @@
+[
+  {
+    "slug": "final-haftasi",
+    "title": "Final Haftası",
+    "composer": "AirMuse original",
+    "file": "final_haftasi.mid",
+    "level": 2
+  },
+  {
+    "slug": "hands-in-the-air",
+    "title": "Hands in the Air",
+    "composer": "AirMuse original",
+    "file": "hands_in_the_air.mid",
+    "level": 2
+  },
+  {
+    "slug": "merge-conflict",
+    "title": "Merge Conflict",
+    "composer": "AirMuse original",
+    "file": "merge_conflict.mid",
+    "level": 2
+  },
+  {
+    "slug": "mary-had-a-little-lamb",
+    "title": "Mary Had a Little Lamb",
+    "composer": "Lowell Mason",
+    "file": "mary_had_a_little_lamb.mid",
+    "level": 1
+  },
+  {
+    "slug": "ode-to-joy",
+    "title": "Ode to Joy",
+    "composer": "Ludwig van Beethoven",
+    "file": "ode_to_joy.mid",
+    "level": 1
+  },
+  {
+    "slug": "twinkle-twinkle",
+    "title": "Twinkle Twinkle Little Star",
+    "composer": "French folk melody",
+    "file": "twinkle_twinkle.mid",
+    "level": 1
+  },
+  {
+    "slug": "jingle-bells",
+    "title": "Jingle Bells",
+    "composer": "James Lord Pierpont",
+    "file": "jingle_bells.mid",
+    "level": 2
+  },
+  {
+    "slug": "fur-elise",
+    "title": "Für Elise",
+    "composer": "Ludwig van Beethoven",
+    "file": "fur_elise.mid",
+    "level": 3
+  },
+  {
+    "slug": "happy-birthday",
+    "title": "Happy Birthday",
+    "composer": "Patty and Mildred Hill",
+    "file": "happy_birthday.mid",
+    "level": 2
+  },
+  {
+    "slug": "row-your-boat",
+    "title": "Row, Row, Row Your Boat",
+    "composer": "Eliphalet Oram Lyte",
+    "file": "row_your_boat.mid",
+    "level": 2
+  },
+  {
+    "slug": "clementine",
+    "title": "Oh My Darling, Clementine",
+    "composer": "Percy Montrose",
+    "file": "clementine.mid",
+    "level": 2
+  },
+  {
+    "slug": "auld-lang-syne",
+    "title": "Auld Lang Syne",
+    "composer": "Scottish folk song, Robert Burns",
+    "file": "auld_lang_syne.mid",
+    "level": 2
+  },
+  {
+    "slug": "uskudar",
+    "title": "Üsküdar’a Gider İken",
+    "composer": "Turkish folk song",
+    "file": "uskudar.mid",
+    "level": 3
+  }
+]
