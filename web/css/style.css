@@ -105,15 +105,6 @@ aside .ranking{overflow:auto}
 aside .row:not(.mine){background:var(--card)}
 aside #quit{align-self:flex-start;margin-top:auto;padding-left:0}
 
-#collect{display:grid;grid-template-columns:auto minmax(320px,1fr);gap:40px;padding:24px 32px;align-items:start}
-#collect #screen{height:calc(100vh - 48px)}
-#collect aside{gap:20px;max-height:none}
-#collect #sign{width:min(100%,420px)}
-#step{color:var(--muted)}
-#hint{color:var(--red);font-weight:700;font-size:22px;min-height:1.45em}
-.meter{height:18px;border-radius:9px;background:var(--card);overflow:hidden}
-.meter div{height:100%;width:0;background:var(--green)}
-
 .phone main{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .phone section{display:flex;flex-direction:column;gap:20px;padding:24px;justify-content:center;text-align:center}
 .phone h1{font-size:64px}

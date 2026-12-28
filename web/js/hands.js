@@ -1,14 +1,19 @@
-import { HandModel } from "./hand-model.js";
-import { rules } from "./hand-rules.js";
 import { STEPS, midiAt } from "./music.js";
 
 const VISION = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0";
 const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
-const HAND_MODEL = "js/hand-model.json";
+const FINGER_OCTAVES = { 1: 3, 2: 4, 3: 5 };
+const PINCH_ON = 0.25;
+const PINCH_OFF = 0.4;
+const FINGER_OPEN = 1.15;
+const THUMB_OPEN = 0.6;
 const STABLE_FRAMES = 5;
 
 export const LANES_TOP = 0.1;
 export const LANES_HEIGHT = 0.8;
+
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const openness = (hand, tip, joint) => distance(hand[tip], hand[0]) / distance(hand[joint], hand[0]);
 
 class Stable {
   constructor(value) {
@@ -38,8 +43,6 @@ export class HandTracker {
     this.shiftState = new Stable(0);
     this.smoothY = null;
     this.lastFrame = -1;
-    this.reader = rules;
-    this.aspect = 4 / 3;
   }
 
   get octave() {
@@ -62,9 +65,7 @@ export class HandTracker {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 960, height: 720 } });
     this.video.srcObject = stream;
     await this.video.play();
-    this.aspect = this.video.videoWidth / this.video.videoHeight || this.aspect;
     if (this.landmarker) return;
-    this.reader = await HandModel.load(HAND_MODEL).catch(() => rules);
     const { FilesetResolver, HandLandmarker } = await import(`${VISION}/vision_bundle.mjs`);
     const files = await FilesetResolver.forVisionTasks(`${VISION}/wasm`);
     this.landmarker = await HandLandmarker.createFromOptions(files, {
@@ -104,10 +105,13 @@ export class HandTracker {
       this.shiftState.push(0);
       return;
     }
-    const { octave, shift } = this.reader.leftHand(this.left, null, this.aspect);
-    if (octave) this.octaveState.push(octave);
+    const fingers = [[8, 6], [12, 10], [16, 14]]
+      .filter(([tip, joint]) => openness(this.left, tip, joint) > FINGER_OPEN).length;
+    if (FINGER_OCTAVES[fingers]) this.octaveState.push(FINGER_OCTAVES[fingers]);
     else this.octaveState.count = 0;
-    this.shiftState.push(shift);
+    const sharp = openness(this.left, 20, 18) > FINGER_OPEN;
+    const flat = distance(this.left[4], this.left[5]) / distance(this.left[0], this.left[9]) > THUMB_OPEN;
+    this.shiftState.push(Number(sharp) - Number(flat));
   }
 
   readRight(now) {
@@ -120,10 +124,12 @@ export class HandTracker {
     this.smoothY = this.smoothY === null ? y : this.smoothY * 0.6 + y * 0.4;
     const lane = Math.floor((this.smoothY - LANES_TOP) / (LANES_HEIGHT / STEPS.length));
     this.lane = Math.min(STEPS.length - 1, Math.max(0, lane));
-    const before = this.pinched;
-    this.pinched = this.reader.pinched(this.right, before, this.aspect);
-    if (this.pinched && !before) {
+    const gap = distance(this.right[4], this.right[8]) / distance(this.right[0], this.right[9]);
+    if (!this.pinched && gap < PINCH_ON) {
+      this.pinched = true;
       this.onPinch({ lane: this.lane, midi: midiAt(this.lane, this.octave, this.shift) }, now);
+    } else if (this.pinched && gap > PINCH_OFF) {
+      this.pinched = false;
     }
   }
 }
