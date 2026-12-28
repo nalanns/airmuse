@@ -1,0 +1,41 @@
+{
+  "people": 1,
+  "train": 3849,
+  "test": 1628,
+  "rules": {
+    "pinch": 0.7419,
+    "finger_signs": 1.0,
+    "taps": {
+      "beeps": 12,
+      "found": 10,
+      "extra": 1,
+      "average_ms": -10
+    }
+  },
+  "baseline": {
+    "pinch": 0.865,
+    "finger_signs": 0.8218,
+    "taps": {
+      "beeps": 12.0,
+      "found": 0.0,
+      "extra": 0.0,
+      "average_ms": null
+    },
+    "all_signs": 0.9511,
+    "worst_all_signs": 0.8544,
+    "worst_taps_found": 0
+  },
+  "tuned": {
+    "pinch": 1.0,
+    "finger_signs": 1.0,
+    "taps": {
+      "beeps": 12.0,
+      "found": 12.0,
+      "extra": 1.0,
+      "average_ms": -5.8
+    },
+    "all_signs": 1.0,
+    "worst_all_signs": 1.0,
+    "worst_taps_found": 12
+  }
+}

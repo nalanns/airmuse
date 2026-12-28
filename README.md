@@ -83,6 +83,23 @@ Players can also record a song with their voice. The browser writes down the not
 
 Final Haftası, Hands in the Air and Merge Conflict were written for AirMuse. All other bundled melodies and words are in the public domain. `melodies.json` holds their notes, and `python manage.py build_songs` writes the MIDI files from it.
 
+## Hand model
+
+A small PyTorch network reads the 21 points of a hand and names one of 12 signs: open, fist, pinch, and the nine finger signs for octave, sharp and flat. Without a trained model the game falls back to fixed rules.
+
+1. Run the game locally and open `/collect.html`. The page records each sign with the right hand, with the left hand, and once more for the test. It saves the points, no pictures, in `ml/data`.
+2. `pip install -r ml/requirements.txt`
+3. `python ml/search.py` tries settings with Optuna. Each setting learns from one hand and is checked on the other.
+4. `python ml/compare.py` tests the rules, the first network and the tuned network on the third round, writes `ml/results.json` and puts the tuned network in `web/js/hand-model.json`.
+
+Results on signs and pinches that the networks did not see in training. The networks are trained five times and the numbers are averages. All data so far comes from one person.
+
+| | Pinch or not | Octave signs | Quick pinches found |
+|---|---|---|---|
+| Fixed rules | 74% | 100% | 10 of 12 |
+| First network | 87% | 82% | 0 of 12 |
+| Tuned with Optuna | 100% | 100% | 12 of 12 |
+
 ## Tests
 
 ```bash

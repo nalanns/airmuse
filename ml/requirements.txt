@@ -1,0 +1,4 @@
+torch~=2.9
+optuna~=4.5
+numpy~=2.3
+pandas~=2.3

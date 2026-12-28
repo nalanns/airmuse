@@ -297,3 +297,27 @@ class SongTests(ApiTestCase):
         words = {song["slug"]: "".join(n.get("text", "") for n in song["notes"]) for song in songs}
         self.assertEqual([slug for slug, text in words.items() if not text], ["fur-elise"])
         self.assertTrue(words["uskudar"].startswith("Üsküdar’a gider iken\naldı da bir yağmur,\n"))
+
+
+class HandRecordingTests(ApiTestCase):
+    def test_recordings_are_saved_only_during_development(self):
+        points = [0.5] * 42
+        sample = {"sign": "pinch", "round": 1, "split": "train", "side": "left", "time": 1.5}
+        recording = {
+            "aspect": 1.3333,
+            "samples": [{**sample, "points": points}],
+            "taps": {"beeps": [2.0], "frames": [{"time": 1.9, "points": None}]},
+        }
+        with self.settings(HAND_RECORDINGS=None):
+            response = self.client.post("/api/hand-recordings", recording, format="json")
+            self.assertEqual(response.status_code, 404)
+        folder = Path(tempfile.mkdtemp()) / "data"
+        with self.settings(HAND_RECORDINGS=folder):
+            for number in (1, 2):
+                response = self.client.post("/api/hand-recordings", recording, format="json")
+                self.assertEqual(response.data, {"file": f"player{number}.json"})
+            recording["samples"][0]["points"] = [0.5]
+            response = self.client.post("/api/hand-recordings", recording, format="json")
+            self.assertEqual(response.status_code, 400)
+        saved = json.loads((folder / "player1.json").read_text())
+        self.assertEqual(saved["samples"][0]["points"], points)

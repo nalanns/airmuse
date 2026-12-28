@@ -1,3 +1,5 @@
+import json
+
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.db import IntegrityError, transaction
@@ -5,7 +7,7 @@ from django.db.models import Max, Q
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
-from rest_framework.exceptions import AuthenticationFailed, ValidationError
+from rest_framework.exceptions import AuthenticationFailed, NotFound, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
@@ -14,6 +16,7 @@ from rest_framework.views import APIView
 from .models import LOGIN_CODE_LIFETIME, LoginCode, Mode, Score, SessionToken, Song, digest
 from .scoring import summarize
 from .serializers import (
+    HandRecordingSerializer,
     RecordedSongSerializer,
     RegisterSerializer,
     ScoreSerializer,
@@ -213,3 +216,18 @@ def submit_score(request):
 def my_scores(request):
     scores = request.user.scores.select_related("song")[:50]
     return Response(ScoreSerializer(scores, many=True).data)
+
+
+@api_view(["POST"])
+@permission_classes([AllowAny])
+def save_hand_recording(request):
+    folder = settings.HAND_RECORDINGS
+    if folder is None:
+        raise NotFound
+    form = HandRecordingSerializer(data=request.data)
+    form.is_valid(raise_exception=True)
+    folder.mkdir(parents=True, exist_ok=True)
+    number = 1 + len(list(folder.glob("player*.json")))
+    path = folder / f"player{number}.json"
+    path.write_text(json.dumps(form.validated_data, separators=(",", ":")))
+    return Response({"file": path.name}, status=status.HTTP_201_CREATED)

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirMuse hand recording</title>
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Rubik:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="vendor/Tone.js" defer></script>
+<script src="js/collect.js" type="module"></script>
+</head>
+<body>
+<p id="toast" role="alert" hidden></p>
+<main>
+  <section id="collect">
+    <div id="screen">
+      <video id="video" playsinline muted></video>
+      <canvas id="canvas" width="960" height="720"></canvas>
+      <div id="intro" class="overlay">
+        <h2>Record your hand</h2>
+        <ul>
+          <li><b>3 minutes</b> Copy the hand on the right until the bar is full</li>
+          <li><b>Move a little</b> nearer, farther, and tilt your hand while it records</li>
+          <li><b>Only 21 points</b> of the hand are saved, no pictures</li>
+        </ul>
+        <button id="begin" class="primary big">Start</button>
+        <p id="collect-status" role="status"></p>
+      </div>
+    </div>
+    <aside>
+      <p id="step"></p>
+      <h2 id="sign-text">&nbsp;</h2>
+      <canvas id="sign" width="420" height="420"></canvas>
+      <p id="hint"></p>
+      <div class="meter"><div id="meter"></div></div>
+    </aside>
+  </section>
+</main>
+</body>
+</html>

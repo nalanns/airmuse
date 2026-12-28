@@ -9,6 +9,7 @@ from .scoring import WINDOW_MS
 
 User = get_user_model()
 MAX_SECONDS = 300
+HAND_POINTS = 21
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -119,3 +120,35 @@ class SubmitScoreSerializer(serializers.Serializer):
         if any(value is not None and not low <= value <= high for value in data["results"]):
             raise serializers.ValidationError(f"Results must be between {low} and {high}.")
         return data
+
+
+class PointsField(serializers.ListField):
+    child = serializers.FloatField()
+
+    def __init__(self, **options):
+        super().__init__(min_length=2 * HAND_POINTS, max_length=2 * HAND_POINTS, **options)
+
+
+class HandSampleSerializer(serializers.Serializer):
+    sign = serializers.CharField(max_length=20)
+    round = serializers.IntegerField()
+    split = serializers.ChoiceField(["train", "test"])
+    side = serializers.ChoiceField(["left", "right"])
+    time = serializers.FloatField()
+    points = PointsField()
+
+
+class HandFrameSerializer(serializers.Serializer):
+    time = serializers.FloatField()
+    points = PointsField(allow_null=True)
+
+
+class TapsSerializer(serializers.Serializer):
+    beeps = serializers.ListField(child=serializers.FloatField())
+    frames = HandFrameSerializer(many=True)
+
+
+class HandRecordingSerializer(serializers.Serializer):
+    aspect = serializers.FloatField(min_value=0.3, max_value=4)
+    samples = HandSampleSerializer(many=True, allow_empty=False)
+    taps = TapsSerializer()
