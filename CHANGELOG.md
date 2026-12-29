@@ -1,3 +1,9 @@
+## [1.0.1](https://github.com/nalanns/airmuse/compare/v1.0.0...v1.0.1) (2026-12-29)
+
+### Bug Fixes
+
+* make the files readable on the server ([e565875](https://github.com/nalanns/airmuse/commit/e565875507800b2482b9e31a4fc55e9ad6ca772b))
+
 ## 1.0.0 (2026-12-29)
 
 ### Features
