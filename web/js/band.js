@@ -1,8 +1,12 @@
-import { rawContext } from "./sound.js";
+import { rawContext, realSounds } from "./sound.js";
 
 const AHEAD = 1.2;
 const TICK_MS = 200;
 const COUNT_IN = 2.5;
+const DRUMS = [[0, 1], [1, 0.75], [2, 0.6], [3, 0.6]];
+const USUAL_VOLUME = 0.6;
+const STRUM = 0.012;
+const HIGH_CHORD = 55;
 const KICK = 0;
 const SNARE = 1;
 const STICK = 3;
@@ -19,13 +23,30 @@ export function withCountIn(drums, bpm) {
   return [...count, ...drums];
 }
 
+export function withLowString(band) {
+  const chords = new Map();
+  for (const event of band) if (event[3] !== BASS) chords.set(event[0], [...(chords.get(event[0]) ?? []), event]);
+  const low = [...chords.values()].filter(chord => chord.length > 2).flatMap(chord => {
+    const [time, length, midi, kind] = chord.reduce((lowest, event) => (event[2] < lowest[2] ? event : lowest));
+    return midi < HIGH_CHORD ? [] : [[time, length, midi - 12, kind]];
+  });
+  return [...band, ...low].sort((a, b) => a[0] - b[0] || a[2] - b[2]);
+}
+
 export class Band {
   constructor({ drums = [], band = [] }, startAt, { bpm, volume = 0.6 } = {}) {
     this.context = rawContext();
     this.startAt = startAt;
+    const real = realSounds();
+    this.sounds = real && Object.fromEntries(["guitar", "bass", "drums"].map(name => [name, real.open(name, volume / USUAL_VOLUME)]));
+    this.strum = { at: null, strings: 0 };
     this.parts = [
-      { events: withCountIn(drums, bpm), next: 0, play: (at, [, kind]) => this.drum(kind, at) },
-      { events: band, next: 0, play: (at, [, length, midi, kind]) => this.note(at, length, midi, kind) }
+      { events: withCountIn(drums, bpm), next: 0, play: (at, [, kind]) => (real ? this.realDrum(kind, at) : this.drum(kind, at)) },
+      {
+        events: real ? withLowString(band) : band,
+        next: 0,
+        play: (at, [, length, midi, kind]) => (real ? this.realNote(at, length, midi, kind) : this.note(at, length, midi, kind))
+      }
     ];
     this.output = this.context.createDynamicsCompressor();
     this.volume = this.context.createGain();
@@ -57,6 +78,20 @@ export class Band {
         part.next++;
       }
     }
+  }
+
+  realNote(at, length, midi, kind) {
+    if (kind === BASS) {
+      this.sounds.bass.play(midi, at, length);
+      return;
+    }
+    this.strum = { at, strings: this.strum.at === at ? this.strum.strings + 1 : 0 };
+    this.sounds.guitar.play(midi, at + STRUM * this.strum.strings, length, 0.85 + 0.15 * Math.random());
+  }
+
+  realDrum(kind, at) {
+    const [place, loudness] = DRUMS[kind];
+    this.sounds.drums.play(place, at, Infinity, loudness * (0.85 + 0.15 * Math.random()));
   }
 
   note(at, length, midi, kind) {
@@ -114,6 +149,7 @@ export class Band {
 
   stop() {
     clearInterval(this.timer);
+    for (const sound of Object.values(this.sounds ?? {})) sound.stop();
     this.volume.disconnect();
   }
 }

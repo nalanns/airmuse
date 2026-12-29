@@ -50,6 +50,13 @@ export function lanesFor(notes) {
 
 export const sameLane = (a, b) => a === b || (STEPS[a] % 12 === 0 && STEPS[b] % 12 === 0);
 
+const LANE_HELP = 0.35;
+
+export function nearLane(position, lane) {
+  const rows = STEPS[lane] % 12 === 0 ? [TOP, BOTTOM] : [lane];
+  return rows.some(row => position > row - LANE_HELP && position < row + 1 + LANE_HELP);
+}
+
 export const midiInLane = (lane, note, noteLane) => naturalOf(note.midi) - STEPS[noteLane] + STEPS[lane];
 
 export function octaveChanges(notes, octave) {

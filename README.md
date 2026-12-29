@@ -12,7 +12,9 @@ EE 471 final project, Nalan Sonverdi.
 | **Sing** | The microphone listens, the browser finds the pitch of the voice, and holding each note in tune earns points. The words run along the screen. The game follows the key of the singer, and a band can play along. |
 | **Live room** | Everyone scans a QR code and plays the same song at the same time on a phone. The ranking on the big screen changes live. |
 
-Players have an account in the phone app and sign in on the computer by scanning a QR code. Each song has a separate ranking for Play and Sing.
+After a song, an AI coach looks at every note, says what to fix, reads it aloud and builds a slower practice level from the hardest part.
+
+Players sign in on the computer by scanning a QR code with the camera of the phone or with the phone app. Each song has a separate ranking for Play and Sing.
 
 ## Parts
 
@@ -23,6 +25,7 @@ mobile/    Flutter app: account, QR sign-in, ranking, score history
 ```
 
 - The camera picture and the microphone sound never leave the browser. Only the result of each note is sent.
+- The coach sends note results and song titles to the AI service, no names and no words of songs.
 - The server calculates every score from the note results.
 - Passwords and session tokens are stored only as hashes.
 - Live rooms are kept in memory, so the server runs as one process.
@@ -30,7 +33,7 @@ mobile/    Flutter app: account, QR sign-in, ranking, score history
 ### QR sign-in
 
 1. The web page asks for a login code. It gets a public code for the QR and a secret that it keeps.
-2. The signed-in phone scans the QR and approves the code.
+2. The phone scans the QR. The camera opens `login.html`, where the player signs in or creates an account, or the app opens the code directly. The phone approves the code.
 3. The web page claims the code with its secret and gets its own session.
 
 A code works once and expires after three minutes. A photo of the QR is useless without the secret.
@@ -44,6 +47,27 @@ sh run_local.sh
 ```
 
 Open http://localhost:8000. Browsers allow the camera and the microphone only on `localhost` or on an `https` address.
+
+### Keys for the coach
+
+```bash
+sh setup_keys.sh
+```
+
+The script asks for an NVIDIA key, takes the Azure Speech key from Mini Project 2 if it is there, writes both to `keys.env` and checks them. The file stays out of the repository. Without keys the coach gives a simple tip that is calculated on the server.
+
+## AI coach
+
+`backend/game/coach` holds an agent with four tools. The model decides which tools to call and in which order.
+
+| Tool | What it gives |
+| --- | --- |
+| `get_performance` | hits and timing for each section of the song |
+| `get_history` | the last results of the player |
+| `get_ranking` | the place on the leaderboard and the gap to the next one |
+| `make_practice_level` | builds a slower level from the chosen sections |
+
+The model is Nemotron on NVIDIA NIM. `COACH_URL`, `COACH_MODEL` and `COACH_KEY` can point to any service with the same chat format. Azure Speech reads the answer aloud.
 
 ## Phone app
 
@@ -62,7 +86,9 @@ On a server with Docker, a public address and open ports 80 and 443:
 sh deploy.sh airmuse.example.com ~/path/to/key.pem
 ```
 
-The script sends the code over SSH, creates the secret key on the first run and starts the containers. Caddy gets the `https` certificate for the address by itself. Accounts and scores live in the `data` volume and survive updates.
+The script sends the code over SSH, creates the secret key on the first run and starts the containers. Caddy gets the `https` certificate for the address by itself. Accounts and scores live in the `data` volume and survive updates. If `keys.env` exists, the script sends it to the server too.
+
+Every push to `main` runs the tests. When they pass, semantic-release reads the commit messages, raises the version, writes `CHANGELOG.md` and publishes a release. If the repository has the variable `SITE_ADDRESS` and the secret `AZURE_SSH_KEY`, the new version is deployed.
 
 ## Songs
 
@@ -79,7 +105,7 @@ Songs are MIDI files in `backend/songs`, listed in `songs.json`. To add one, put
 
 For songs that should stay on one computer, put MIDI or karaoke files in a `my_songs` folder next to `backend`. `run_local.sh` loads them. A `songs.json` in that folder can hold the same settings, with the file names as keys. The words can be pasted in the browser with **Add the words**; the game finds the part of the song it plays. The folder is not part of the repository or of a deploy.
 
-Players can also record a song with their voice. The browser writes down the notes (`web/js/transcribe.js`) and the server keeps them, not the recording.
+The piano, guitar, bass and drums in `web/sounds` are single notes from the Fluid R3 GM sound library (MIT). `web/js/samples.js` plays them.
 
 Final Haftası, Hands in the Air and Merge Conflict were written for AirMuse. All other bundled melodies and words are in the public domain. `melodies.json` holds their notes, and `python manage.py build_songs` writes the MIDI files from it.
 

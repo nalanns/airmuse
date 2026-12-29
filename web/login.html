@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AirMuse sign in</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Rubik:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/login.js" type="module"></script>
+</head>
+<body class="phone">
+<p id="toast" role="alert" hidden></p>
+<main>
+  <section id="account" hidden>
+    <h2 id="account-title">Sign in</h2>
+    <p class="muted">The big screen opens with this account.</p>
+    <form id="account-form">
+      <label>Username<input id="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" required></label>
+      <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+      <button id="account-submit" class="primary big">Sign in</button>
+      <button id="account-switch" type="button" class="quiet">Create an account</button>
+    </form>
+  </section>
+  <section id="confirm" hidden>
+    <h2>Open the big screen as <b id="me"></b>?</h2>
+    <button id="approve" class="primary big">Yes, sign in</button>
+    <button id="other" class="quiet">Use another account</button>
+  </section>
+  <section id="done" hidden>
+    <h2>Done</h2>
+    <p>Look at the big screen, you are signed in as <b id="done-name"></b>.</p>
+  </section>
+  <section id="expired" hidden>
+    <h2>This code is too old</h2>
+    <p>Scan the code on the big screen again.</p>
+  </section>
+</main>
+</body>
+</html>

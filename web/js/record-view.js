@@ -3,7 +3,7 @@ import { $ } from "./dom.js";
 import { drawNotes } from "./draw.js";
 import { fullName, songEnd } from "./music.js";
 import { VoiceRecorder } from "./recorder.js";
-import { Instrument, audioTime, unlockSound } from "./sound.js";
+import { audioTime, openInstrument, unlockSound } from "./sound.js";
 import { addWords } from "./transcribe.js";
 
 const LONGEST = 180;
@@ -115,7 +115,7 @@ export class RecordView {
   }
 
   listen() {
-    this.instrument = new Instrument();
+    this.instrument = openInstrument();
     const startAt = audioTime() + 0.2;
     for (const note of this.notes) this.instrument.play(note.midi, note.length * 0.9, startAt + note.start);
     $("record-listen").textContent = "Stop listening";

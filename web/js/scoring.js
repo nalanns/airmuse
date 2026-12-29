@@ -1,7 +1,14 @@
-export const WINDOW = 0.25;
+export let WINDOW = 0.3;
+let nearestOnly = false;
+const WRONG_WITHIN = 0.12;
 const SING_FULL_RATIO = 0.7;
 const SING_HIT_RATIO = 0.35;
 const SING_TOLERANCE = 1.25;
+
+export function useOldRules() {
+  WINDOW = 0.25;
+  nearestOnly = true;
+}
 
 export function playPoints(errorMs) {
   if (errorMs === null || Math.abs(errorMs) > WINDOW * 1000) return 0;
@@ -42,15 +49,13 @@ class Round {
 
 export class PlayRound extends Round {
   hit(time, matches) {
-    let best = null;
-    for (const note of this.notes) {
-      const gap = Math.abs(time - note.start);
-      if (note.state !== "waiting" || gap > WINDOW) continue;
-      if (!best || gap < Math.abs(time - best.start)) best = note;
-    }
-    if (!best) return null;
-    if (!matches(best)) {
-      this.settle(best, "wrong", 0, time);
+    const gap = note => Math.abs(time - note.start);
+    const near = this.notes
+      .filter(note => note.state === "waiting" && gap(note) <= WINDOW)
+      .sort((a, b) => gap(a) - gap(b));
+    const best = nearestOnly ? near.slice(0, 1).find(matches) : near.find(matches);
+    if (!best) {
+      if (near.length && (nearestOnly || gap(near[0]) <= WRONG_WITHIN)) this.settle(near[0], "wrong", 0, time);
       return null;
     }
     best.error = Math.round((time - best.start) * 1000);

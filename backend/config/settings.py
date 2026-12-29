@@ -5,6 +5,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+VERSION = (BASE_DIR / "VERSION").read_text().strip()
 DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
 HAND_RECORDINGS = BASE_DIR.parent / "ml" / "data" if DEBUG else None
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or ("dev-only-key" if DEBUG else "")
@@ -55,9 +56,15 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
-    "DEFAULT_THROTTLE_RATES": {"auth": "60/min"},
+    "DEFAULT_THROTTLE_RATES": {"auth": "60/min", "coach": "12/min"},
     "NUM_PROXIES": int(os.environ.get("DJANGO_NUM_PROXIES", "0")),
 }
+
+COACH_URL = os.environ.get("COACH_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
+COACH_MODEL = os.environ.get("COACH_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
+COACH_KEY = os.environ.get("COACH_KEY", "")
+SPEECH_KEY = os.environ.get("SPEECH_KEY", "")
+SPEECH_REGION = os.environ.get("SPEECH_REGION", "")
 
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "").rstrip("/")
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

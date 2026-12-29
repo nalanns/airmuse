@@ -2,7 +2,7 @@ import math
 
 from .models import Mode
 
-WINDOW_MS = 250
+WINDOW_MS = 300
 NOTE_POINTS = 50
 TIMING_POINTS = 50
 SING_FULL_RATIO = 0.7

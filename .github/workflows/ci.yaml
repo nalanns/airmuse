@@ -24,6 +24,8 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
+      - run: ruff check --config ../backend/ruff.toml .
+        working-directory: ml
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py test
 
@@ -65,3 +67,51 @@ jobs:
       - run: curl --fail --insecure --silent https://localhost/api/health
       - run: docker compose logs
         if: failure()
+
+  release:
+    if: github.event_name == 'push'
+    needs: [backend, web, mobile, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: >
+          npm install --no-save
+          semantic-release@25
+          @semantic-release/changelog@7
+          @semantic-release/exec@7
+          @semantic-release/git@11
+          conventional-changelog-conventionalcommits@9
+      - run: npx semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - id: release
+        run: echo "version=$(cat backend/VERSION)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    if: vars.SITE_ADDRESS != ''
+    needs: release
+    runs-on: ubuntu-latest
+    concurrency: deploy
+    env:
+      SITE_ADDRESS: ${{ vars.SITE_ADDRESS }}
+      SSH_KEY: ${{ secrets.AZURE_SSH_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Prepare the SSH key
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/azure.pem)
+          ssh-keyscan "$SITE_ADDRESS" >> ~/.ssh/known_hosts
+      - run: sh deploy.sh "$SITE_ADDRESS" ~/.ssh/azure.pem
+      - run: curl --fail --silent "https://$SITE_ADDRESS/api/health" | grep "\"version\":\"${{ needs.release.outputs.version }}\""

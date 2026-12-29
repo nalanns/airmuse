@@ -10,7 +10,7 @@ const notes = [
 const is = midi => note => note.midi === midi;
 
 test("play points match the server", () => {
-  assert.deepEqual([0, 125, -250, 251, null].map(playPoints), [100, 75, 50, 0, 0]);
+  assert.deepEqual([0, 150, -300, 301, null].map(playPoints), [100, 75, 50, 0, 0]);
 });
 
 test("sing points match the server", () => {
@@ -19,8 +19,20 @@ test("sing points match the server", () => {
 
 test("a hit scores the nearest note", () => {
   const round = new PlayRound(notes);
-  assert.deepEqual(round.hit(0.45, is(62)), { index: 1, error: -50, points: 90 });
+  assert.deepEqual(round.hit(0.45, is(62)), { index: 1, error: -50, points: 92 });
   assert.deepEqual(round.results, [null, -50, null]);
+});
+
+test("a pinch goes to the note in its row, not to a nearer one", () => {
+  const round = new PlayRound(notes);
+  assert.equal(round.hit(0.3, is(62)).index, 1);
+  assert.equal(round.notes[0].state, "waiting");
+});
+
+test("a wrong pinch between two notes uses up nothing", () => {
+  const round = new PlayRound(notes);
+  assert.equal(round.hit(0.25, is(70)), null);
+  assert.ok(round.notes.every(note => note.state === "waiting"));
 });
 
 test("a wrong pitch uses up the note", () => {

@@ -28,7 +28,7 @@
       <div id="qr-login">
         <h2>Scan to sign in</h2>
         <div id="qr" class="qr"></div>
-        <p>Open the AirMuse app on your phone and scan this code.</p>
+        <p>Scan this code with the camera of your phone.</p>
       </div>
       <form id="account" hidden>
         <h2 id="account-title">Sign in</h2>
@@ -43,7 +43,11 @@
 
   <section id="home" hidden>
     <div>
-      <h2>Songs</h2>
+      <h2 id="songs-heading">Songs</h2>
+      <div id="shelves" class="tabs" role="tablist" hidden>
+        <button id="shelf-songs" role="tab">Songs</button>
+        <button id="shelf-practice" role="tab">Practice</button>
+      </div>
       <button id="record-open" class="primary">Record your own song</button>
       <ul id="songs"></ul>
     </div>
@@ -122,6 +126,12 @@
         <p id="result-points" class="score"></p>
         <p id="result-detail"></p>
         <p id="result-note"></p>
+        <div id="coach" hidden>
+          <button id="coach-ask">Ask the coach</button>
+          <p id="coach-text" role="status"></p>
+          <ul id="coach-steps"></ul>
+          <button id="coach-practice" class="save" hidden>Play the practice level</button>
+        </div>
         <div class="actions">
           <button id="again" class="primary">Play again</button>
           <button id="back" class="quiet">Songs</button>

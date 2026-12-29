@@ -2,7 +2,7 @@ import { api } from "./api.js";
 import { $ } from "./dom.js";
 import { HandTracker } from "./hands.js";
 import { SIGNS } from "./signs.js";
-import { Instrument, audioTime, unlockSound } from "./sound.js";
+import { audioTime, openInstrument, unlockSound } from "./sound.js";
 
 const PREPARE = 2;
 const RECORD = 2.5;
@@ -148,7 +148,7 @@ $("begin").onclick = async () => {
   }
   $("intro").hidden = true;
   samples.length = 0;
-  const beeper = new Instrument(-12);
+  const beeper = openInstrument(-12);
   await recordSigns(beeper);
   const taps = await recordTaps(beeper);
   beeper.stop();

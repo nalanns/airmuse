@@ -58,6 +58,7 @@ class LoginCode(models.Model):
 
 class Song(models.Model):
     OWN = "own-"
+    PRACTICE = "practice-"
 
     slug = models.SlugField(unique=True)
     title = models.CharField(max_length=100)
@@ -87,8 +88,18 @@ class Score(models.Model):
     mode = models.CharField(max_length=8, choices=Mode)
     points = models.PositiveIntegerField()
     accuracy = models.PositiveSmallIntegerField()
+    results = models.JSONField(default=list)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["song", "mode", "-points"])]
+
+
+class CoachTip(models.Model):
+    score = models.OneToOneField(Score, models.CASCADE, related_name="tip")
+    text = models.TextField()
+    practice = models.ForeignKey(Song, models.SET_NULL, null=True, related_name="+")
+    steps = models.JSONField(default=list)
+    by_agent = models.BooleanField()
+    created_at = models.DateTimeField(auto_now_add=True)

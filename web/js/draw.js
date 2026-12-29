@@ -131,6 +131,7 @@ export function drawPlay(ctx, { tracker, round, time, lanes }) {
     ctx.stroke();
   }
 
+  if (tracker.lost) label(ctx, "I cannot see your hand", W / 4, H - 34, 26, AMBER, "center");
   if (!lanes) drawLeftHand(ctx, { tracker, round, time });
   message(ctx, round, time, W - 20, H - 34, "right");
   countdown(ctx, time, W / 4, H / 2);

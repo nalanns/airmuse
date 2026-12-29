@@ -29,6 +29,11 @@ COPYFILE_DISABLE=1 tar czf - --exclude .venv --exclude __pycache__ --exclude '*.
     docker image prune --force > /dev/null
   "
 
+if [ -f keys.env ]; then
+  echo "Sending the keys"
+  ssh -i "$key" "$user@$address" "umask 077; cat > airmuse/keys.env; cd airmuse; docker compose up --detach --wait" < keys.env
+fi
+
 echo "Waiting for https://$address"
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
   if curl --fail --silent --max-time 10 "https://$address/api/health"; then

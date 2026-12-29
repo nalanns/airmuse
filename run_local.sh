@@ -19,6 +19,11 @@ fi
 .venv/bin/pip install --quiet --disable-pip-version-check -r requirements.txt
 
 mkdir -p ../my_songs
+if [ -f ../keys.env ]; then
+  set -a
+  . ../keys.env
+  set +a
+fi
 export DJANGO_DEBUG=1
 address=$(ipconfig getifaddr en0 2>/dev/null || true)
 if [ -n "$address" ]; then

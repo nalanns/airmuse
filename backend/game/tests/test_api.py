@@ -146,7 +146,7 @@ class ScoreTests(ApiTestCase):
         )
 
     def test_server_calculates_the_score(self):
-        response = self.submit(self.nalan, [0, 125, None, -250])
+        response = self.submit(self.nalan, [0, 150, None, -300])
         self.assertEqual(response.status_code, 201, response.data)
         self.assertEqual(response.data["points"], 100 + 75 + 0 + 50)
         self.assertEqual(response.data["accuracy"], 75)
@@ -321,3 +321,21 @@ class HandRecordingTests(ApiTestCase):
             self.assertEqual(response.status_code, 400)
         saved = json.loads((folder / "player1.json").read_text())
         self.assertEqual(saved["samples"][0]["points"], points)
+
+    def test_plays_are_saved_for_training(self):
+        play = {
+            "song": "x",
+            "aspect": 1.3333,
+            "frames": [{"time": 0.1, "points": [0.5] * 42}, {"time": 0.2, "points": None}],
+            "pinches": [{"time": 0.1, "lane": 3}],
+            "notes": [{"start": 0, "lane": 3, "state": "hit", "error": 12}],
+        }
+        folder = Path(tempfile.mkdtemp())
+        nalan = self.sign_up()
+        with self.settings(HAND_RECORDINGS=folder):
+            response = nalan.post("/api/play-recordings", play, format="json")
+            self.assertEqual(response.data, {"file": "play1.json"})
+        with self.settings(HAND_RECORDINGS=None):
+            response = nalan.post("/api/play-recordings", play, format="json")
+            self.assertEqual(response.status_code, 404)
+        self.assertTrue((folder / "plays" / "play1.json").exists())

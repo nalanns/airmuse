@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model, password_validation
 from rest_framework import serializers
 
 from .midi import fit_range
-from .models import Mode, Score, Song
+from .models import CoachTip, Mode, Score, Song
 from .scoring import WINDOW_MS
 
 User = get_user_model()
@@ -152,3 +152,31 @@ class HandRecordingSerializer(serializers.Serializer):
     aspect = serializers.FloatField(min_value=0.3, max_value=4)
     samples = HandSampleSerializer(many=True, allow_empty=False)
     taps = TapsSerializer()
+
+
+class PinchSerializer(serializers.Serializer):
+    time = serializers.FloatField()
+    lane = serializers.IntegerField()
+
+
+class PlayedNoteSerializer(serializers.Serializer):
+    start = serializers.FloatField()
+    lane = serializers.IntegerField()
+    state = serializers.CharField(max_length=10)
+    error = serializers.IntegerField(allow_null=True)
+
+
+class PlayRecordingSerializer(serializers.Serializer):
+    song = serializers.CharField(max_length=50)
+    aspect = serializers.FloatField(min_value=0.3, max_value=4)
+    frames = HandFrameSerializer(many=True)
+    pinches = PinchSerializer(many=True)
+    notes = PlayedNoteSerializer(many=True)
+
+
+class CoachTipSerializer(serializers.ModelSerializer):
+    practice = SongSerializer(read_only=True)
+
+    class Meta:
+        model = CoachTip
+        fields = ["id", "text", "practice", "steps", "by_agent"]

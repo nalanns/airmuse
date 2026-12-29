@@ -19,5 +19,8 @@ urlpatterns = [
     path("songs/<int:song_id>/words", views.song_words),
     path("songs/<int:song_id>/leaderboard", views.leaderboard),
     path("scores", views.submit_score),
+    path("scores/<int:score_id>/coach", views.coach_tip),
+    path("coach/<int:tip_id>/voice", views.coach_voice),
     path("hand-recordings", views.save_hand_recording),
+    path("play-recordings", views.save_play_recording),
 ]

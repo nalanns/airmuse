@@ -1,8 +1,8 @@
 import { Band } from "./band.js";
 import { W, H, drawPlay, drawSing, singRange } from "./draw.js";
-import { lanesFor, lyricLines, midiInLane, sameLane, songEnd } from "./music.js";
-import { PlayRound, SingRound } from "./scoring.js";
-import { Instrument, audioTime } from "./sound.js";
+import { lanesFor, lyricLines, midiInLane, nearLane, sameLane, songEnd } from "./music.js";
+import { PlayRound, SingRound, WINDOW } from "./scoring.js";
+import { audioTime, openInstrument } from "./sound.js";
 
 const LEAD_IN = 4;
 const TAIL = 0.6;
@@ -51,13 +51,16 @@ export class PlayGame extends Game {
     this.tracker = tracker;
     this.round = new PlayRound(notes);
     this.end = songEnd(notes) + TAIL;
-    this.instrument = new Instrument();
+    this.instrument = openInstrument();
     const startAt = performance.now() / 1000 + LEAD_IN;
     this.clock = clock ?? (milliseconds => milliseconds / 1000 - startAt);
     this.band = new Band(music, audioTime() - this.time(), { bpm });
     this.lanes = leftHand ? null : lanesFor(notes);
+    this.pinches = [];
     tracker.onPinch = (pinch, now) => {
       const time = this.clock(now);
+      if (pinch.position !== undefined) pinch = this.helped(pinch, time);
+      this.pinches.push({ time, lane: pinch.lane });
       this.instrument.play(leftHand ? pinch.midi : this.midiFor(pinch.lane, time));
       const hit = this.round.hit(time, note => (leftHand
         ? note.midi === pinch.midi
@@ -75,6 +78,14 @@ export class PlayGame extends Game {
     this.tracker.update();
     this.round.update(time);
     drawPlay(this.ctx, { tracker: this.tracker, round: this.round, time, lanes: this.lanes });
+  }
+
+  helped(pinch, time) {
+    const near = this.round.notes
+      .map((note, index) => ({ note, lane: this.lanes[index], gap: Math.abs(note.start - time) }))
+      .filter(({ note, lane, gap }) => note.state === "waiting" && gap <= WINDOW && nearLane(pinch.position, lane))
+      .sort((a, b) => a.gap - b.gap)[0];
+    return near ? { ...pinch, lane: near.lane } : pinch;
   }
 
   midiFor(lane, time) {
@@ -135,7 +146,7 @@ export class SingGame extends Game {
     this.lines = lyricLines(notes);
     this.trail = [];
     this.previous = null;
-    this.instrument = new Instrument(-14);
+    this.instrument = openInstrument(-14);
     this.startAt = audioTime() + LEAD_IN;
     const beats = guide ? notes : [];
     for (const note of beats) this.instrument.play(note.midi, note.length * 0.9, this.startAt + note.start);

@@ -36,7 +36,7 @@ class RoomTests(TestCase):
         self.room.start()
         self.assertTrue(self.room.record(player, 0, 125))
         self.assertFalse(self.room.record(player, 0, 0))
-        self.assertEqual(player.points, 75)
+        self.assertEqual(player.points, 79)
 
     def test_bad_results_are_ignored(self):
         player = self.room.add_player("nalan")
@@ -117,7 +117,7 @@ class RoomSocketTests(TransactionTestCase):
             final = await self.wait_for(host, "state", lambda m: m["status"] == "finished")
         self.assertEqual(
             [(row["name"], row["points"]) for row in final["players"]],
-            [("player1", 190), ("nalan", 80)],
+            [("player1", 192), ("nalan", 83)],
         )
 
         await phone.disconnect()

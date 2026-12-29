@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models import Max, Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
@@ -13,10 +14,23 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .models import LOGIN_CODE_LIFETIME, LoginCode, Mode, Score, SessionToken, Song, digest
+from .coach.agent import coach
+from .coach.speech import SpeechError, speak
+from .models import (
+    LOGIN_CODE_LIFETIME,
+    CoachTip,
+    LoginCode,
+    Mode,
+    Score,
+    SessionToken,
+    Song,
+    digest,
+)
 from .scoring import summarize
 from .serializers import (
+    CoachTipSerializer,
     HandRecordingSerializer,
+    PlayRecordingSerializer,
     RecordedSongSerializer,
     RegisterSerializer,
     ScoreSerializer,
@@ -37,6 +51,14 @@ class AuthThrottle(ScopedRateThrottle):
         return super().allow_request(request, view)
 
 
+class CoachThrottle(ScopedRateThrottle):
+    scope = "coach"
+
+    def allow_request(self, request, view):
+        view.throttle_scope = self.scope
+        return super().allow_request(request, view)
+
+
 def session(user):
     return {"token": SessionToken.issue(user), "username": user.username}
 
@@ -44,7 +66,7 @@ def session(user):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health(request):
-    return Response({"status": "ok", "songs": Song.objects.count()})
+    return Response({"status": "ok", "version": settings.VERSION, "songs": Song.objects.count()})
 
 
 @api_view(["GET"])
@@ -140,12 +162,16 @@ class SongList(APIView):
     permission_classes = [IsAuthenticatedOrReadOnly]
 
     def get(self, request):
-        return Response(SongSerializer(Song.objects.select_related("author"), many=True).data)
+        others = Q(slug__startswith=Song.PRACTICE)
+        if request.user.is_authenticated:
+            others &= ~Q(author=request.user)
+        songs = Song.objects.exclude(others).select_related("author")
+        return Response(SongSerializer(songs, many=True).data)
 
     def post(self, request):
         form = RecordedSongSerializer(data=request.data)
         form.is_valid(raise_exception=True)
-        if request.user.songs.count() >= MAX_RECORDINGS:
+        if request.user.songs.exclude(slug__startswith=Song.PRACTICE).count() >= MAX_RECORDINGS:
             raise ValidationError({"detail": f"You can keep {MAX_RECORDINGS} recordings."})
         song = form.save(author=request.user)
         return Response(SongSerializer(song).data, status=status.HTTP_201_CREATED)
@@ -200,11 +226,17 @@ def submit_score(request):
     form = SubmitScoreSerializer(data=request.data)
     form.is_valid(raise_exception=True)
     song, mode = form.validated_data["song"], form.validated_data["mode"]
-    points, accuracy = summarize(mode, form.validated_data["results"])
+    results = form.validated_data["results"]
+    points, accuracy = summarize(mode, results)
     previous = Score.objects.filter(user=request.user, song=song, mode=mode)
     best = previous.aggregate(best=Max("points"))["best"]
     score = Score.objects.create(
-        user=request.user, song=song, mode=mode, points=points, accuracy=accuracy
+        user=request.user,
+        song=song,
+        mode=mode,
+        points=points,
+        accuracy=accuracy,
+        results=results,
     )
     return Response(
         {**ScoreSerializer(score).data, "personal_best": best is None or points > best},
@@ -219,15 +251,57 @@ def my_scores(request):
 
 
 @api_view(["POST"])
+@throttle_classes([CoachThrottle])
+def coach_tip(request, score_id):
+    score = get_object_or_404(request.user.scores.select_related("song", "user"), pk=score_id)
+    if len(score.results) != len(score.song.notes):
+        raise ValidationError({"detail": "Play the song again to get a tip."})
+    tip = CoachTip.objects.filter(score=score).select_related("practice__author").first()
+    if tip is None:
+        text, toolbox, by_agent = coach(score)
+        tip, _ = CoachTip.objects.update_or_create(
+            score=score,
+            defaults={
+                "text": text,
+                "practice": toolbox.practice,
+                "steps": toolbox.used,
+                "by_agent": by_agent,
+            },
+        )
+    return Response(CoachTipSerializer(tip).data)
+
+
+@api_view(["GET"])
+@throttle_classes([CoachThrottle])
+def coach_voice(request, tip_id):
+    tip = get_object_or_404(CoachTip, pk=tip_id, score__user=request.user)
+    try:
+        return HttpResponse(speak(tip.text), content_type="audio/mpeg")
+    except SpeechError as error:
+        return Response({"detail": str(error)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+def save_recording(folder, name, form):
+    form.is_valid(raise_exception=True)
+    folder.mkdir(parents=True, exist_ok=True)
+    number = 1 + len(list(folder.glob(f"{name}*.json")))
+    path = folder / f"{name}{number}.json"
+    path.write_text(json.dumps(form.validated_data, separators=(",", ":")))
+    return Response({"file": path.name}, status=status.HTTP_201_CREATED)
+
+
+@api_view(["POST"])
 @permission_classes([AllowAny])
 def save_hand_recording(request):
     folder = settings.HAND_RECORDINGS
     if folder is None:
         raise NotFound
-    form = HandRecordingSerializer(data=request.data)
-    form.is_valid(raise_exception=True)
-    folder.mkdir(parents=True, exist_ok=True)
-    number = 1 + len(list(folder.glob("player*.json")))
-    path = folder / f"player{number}.json"
-    path.write_text(json.dumps(form.validated_data, separators=(",", ":")))
-    return Response({"file": path.name}, status=status.HTTP_201_CREATED)
+    return save_recording(folder, "player", HandRecordingSerializer(data=request.data))
+
+
+@api_view(["POST"])
+def save_play_recording(request):
+    folder = settings.HAND_RECORDINGS
+    if folder is None:
+        raise NotFound
+    return save_recording(folder / "plays", "play", PlayRecordingSerializer(data=request.data))

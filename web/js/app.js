@@ -1,14 +1,20 @@
 import { api, getToken, setToken } from "./api.js";
+import { Coach } from "./coach.js";
 import { $, el, rankingRow, show } from "./dom.js";
 import { DemoGame, PlayGame, SingGame } from "./games.js";
 import { HandTracker } from "./hands.js";
 import { openMicrophone } from "./microphone.js";
+import { savePlay } from "./play-log.js";
 import { drawQr } from "./qr.js";
+import { QuickTracker } from "./quick-tracker.js";
 import { RecordView } from "./record-view.js";
 import { RoomClient } from "./room-client.js";
-import { Instrument, audioTime, unlockSound } from "./sound.js";
+import { useOldRules } from "./scoring.js";
+import { groupsOn, shelfOf, songRows } from "./song-list.js";
+import { audioTime, openInstrument, unlockSound, useRealSounds } from "./sound.js";
 
 const QR_POLL_MS = 1500;
+const SHELVES = ["songs", "practice"];
 const OWN = "own-";
 const LEVELS = { 0: "My song", 1: "Easy", 2: "Medium", 3: "Hard" };
 const HELP = {
@@ -35,7 +41,10 @@ const HELP = {
   ]
 };
 
-const tracker = new HandTracker($("video"));
+const NEW = !new URLSearchParams(location.search).has("old");
+if (NEW) useRealSounds();
+else useOldRules();
+const tracker = NEW ? new QuickTracker($("video")) : new HandTracker($("video"));
 const state = { username: null, songs: [], song: null, tab: "play", mode: null, game: null, room: null };
 let poll = 0;
 let toastTimer = 0;
@@ -128,6 +137,15 @@ const recordView = new RecordView({
   }
 });
 
+const coach = new Coach({
+  onError: error => toast(error.message),
+  onPractice: song => {
+    state.song = song;
+    musicCache.clear();
+    prepare(state.mode);
+  }
+});
+
 let creating = false;
 function chooseAccount(create) {
   creating = create;
@@ -142,15 +160,34 @@ async function openHome() {
   const songs = await guard(() => api.get("songs"));
   if (!songs) return;
   state.songs = songs;
+  if (NEW) {
+    openShelf(shelfOf(songs.find(song => song.id === state.song?.id) ?? songs[0]));
+    return;
+  }
   $("songs").replaceChildren(...songs.map(song => {
     const button = el("button", { onclick: () => selectSong(song) },
       el("b", { textContent: song.title }),
-      el("small", { textContent: song.author ? `Recorded by ${song.author}` : song.composer }),
+      el("small", { textContent: song.author && !song.composer ? `Recorded by ${song.author}` : song.composer }),
       el("span", { className: "level", textContent: song.author ? "" : LEVELS[song.level] }));
     button.dataset.song = song.id;
     return el("li", {}, button);
   }));
   const current = songs.find(song => song.id === state.song?.id) ?? songs[0];
+  if (current) selectSong(current);
+}
+
+function openShelf(shelf) {
+  $("songs-heading").hidden = true;
+  $("shelves").hidden = false;
+  for (const name of SHELVES) {
+    const count = state.songs.filter(song => shelfOf(song) === name).length;
+    $(`shelf-${name}`).setAttribute("aria-selected", String(name === shelf));
+    $(`shelf-${name}`).querySelector("span").textContent = count || "";
+  }
+  $("record-open").hidden = true;
+  $("songs").replaceChildren(...songRows(shelf, state.songs, selectSong));
+  const here = state.songs.filter(song => shelfOf(song) === shelf);
+  const current = here.find(song => song.id === state.song?.id) ?? groupsOn(shelf, state.songs)[0]?.songs[0];
   if (current) selectSong(current);
 }
 
@@ -190,6 +227,7 @@ async function loadRanking(list, mode) {
 
 function leaveStage() {
   recordView.close();
+  coach.hide();
   state.game?.stop();
   state.game = null;
   state.backing?.stop();
@@ -277,7 +315,10 @@ async function startSolo() {
       if (!tracker.landmarker || !$("video").srcObject) {
         if (!await prepareCamera($("ready-status"), $("ready-start"))) return;
       }
+      tracker.oneHand = !$("left-hand").checked;
+      tracker.frames = [];
       state.game = new PlayGame($("canvas"), { tracker, leftHand: $("left-hand").checked, ...options });
+      state.played = state.game;
     } else {
       $("ready-status").textContent = "Starting the microphone…";
       const microphone = await openMicrophone();
@@ -285,6 +326,7 @@ async function startSolo() {
     }
     $("ready").hidden = true;
     $("result").hidden = true;
+    coach.hide();
     $("points").textContent = "0";
   } catch (error) {
     $("ready").hidden = false;
@@ -305,16 +347,19 @@ function describe(mode, round) {
 
 async function finishSolo(mode, song, round) {
   state.game = null;
+  if (NEW && mode === "play") savePlay(song, state.played, tracker);
   $("result-song").textContent = song.title;
   $("result-points").textContent = round.points;
   $("result-detail").textContent = describe(mode, round);
   $("result-note").textContent = "Saving…";
+  coach.hide();
   $("result").hidden = false;
   const saved = await guard(() => api.post("scores", { song: song.id, mode, results: round.results }));
   if (!saved) {
     $("result-note").textContent = "The score was not saved.";
     return;
   }
+  if (NEW) coach.offer(saved.id);
   const me = await loadRanking($("side-list"), mode);
   const rank = me ? `You are number ${me.rank}.` : "";
   $("result-note").textContent = saved.personal_best ? `New personal best! ${rank}` : rank;
@@ -383,7 +428,7 @@ function startRoomSong(room) {
   $("points").hidden = !playing;
   const roomMusic = state.roomMusic;
   const startAt = audioTime() - clock(performance.now());
-  state.backing = new Instrument(playing ? -20 : -8);
+  state.backing = openInstrument(playing ? -20 : -8);
   for (const note of room.song.notes) {
     const at = startAt + note.start;
     if (at > audioTime()) state.backing.play(note.midi, note.length * 0.9, at);
@@ -499,6 +544,8 @@ $("room-start").onclick = () => state.room.send({ type: "start" });
 $("room-leave").onclick = goHome;
 
 async function begin() {
+  const code = new URLSearchParams(location.search).get("login");
+  if (code) return location.replace(`login.html?code=${encodeURIComponent(code)}`);
   if (!getToken()) return openLogin();
   const user = await api.get("me").catch(error => error);
   if (user.username) return signIn({ token: getToken(), username: user.username });
@@ -507,4 +554,10 @@ async function begin() {
   return openLogin();
 }
 
+if (!NEW) $("brand").textContent = "AirMuse old";
+document.body.classList.toggle("new", NEW);
+for (const name of SHELVES) {
+  $(`shelf-${name}`).append(el("span"));
+  $(`shelf-${name}`).onclick = () => openShelf(name);
+}
 begin();
