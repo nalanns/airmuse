@@ -19,6 +19,7 @@ COPYFILE_DISABLE=1 tar czf - --exclude .venv --exclude __pycache__ --exclude '*.
     cd airmuse
     rm -rf backend web
     tar xzf -
+    chmod -R u=rwX,go=rX backend web
     if [ ! -f .env ]; then
       echo DJANGO_SECRET_KEY=\$(openssl rand -hex 32) > .env
       chmod 600 .env
