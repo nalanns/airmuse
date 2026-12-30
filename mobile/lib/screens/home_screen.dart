@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
-import '../main.dart';
 import '../session.dart';
+import '../theme.dart';
+import 'play_tab.dart';
 import 'ranking_tab.dart';
 import 'scan_screen.dart';
 import 'scores_tab.dart';
@@ -41,26 +43,15 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted || !widget.session.signedIn) return;
     final code = widget.session.takePendingLogin();
     if (code == null) return;
-    final agreed = await showDialog<bool>(
+    final agreed = await showModalBottomSheet<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign in on the computer?'),
-        content: Text('It will open as ${widget.session.username}.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign in'),
-          ),
-        ],
-      ),
+      isScrollControlled: true,
+      builder: (context) => _ApproveSheet(username: widget.session.username ?? ''),
     );
     if (agreed != true) return;
     try {
       await widget.session.api.approveLogin(code);
+      await HapticFeedback.mediumImpact();
       _say('Connected. Look at the computer.');
     } on ApiException catch (error) {
       if (error.status == 401) await widget.session.expire();
@@ -71,26 +62,18 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('AirMuse', style: TextStyle(fontWeight: FontWeight.w800)),
-        actions: [
-          IconButton(
-            onPressed: widget.session.signOut,
-            tooltip: 'Sign out',
-            icon: const Icon(Icons.logout),
-          ),
-        ],
+      body: SafeArea(
+        child: switch (_tab) {
+          0 => PlayTab(session: widget.session, onScan: _scan),
+          1 => RankingTab(session: widget.session),
+          _ => ScoresTab(session: widget.session),
+        },
       ),
-      body: switch (_tab) {
-        0 => _Welcome(username: widget.session.username ?? '', onScan: _scan),
-        1 => RankingTab(session: widget.session),
-        _ => ScoresTab(session: widget.session),
-      },
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (index) => setState(() => _tab = index),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.qr_code_scanner), label: 'Play'),
+          NavigationDestination(icon: Icon(Icons.music_note), label: 'Play'),
           NavigationDestination(icon: Icon(Icons.leaderboard), label: 'Ranking'),
           NavigationDestination(icon: Icon(Icons.history), label: 'My scores'),
         ],
@@ -99,48 +82,41 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _Welcome extends StatelessWidget {
-  const _Welcome({required this.username, required this.onScan});
+class _ApproveSheet extends StatelessWidget {
+  const _ApproveSheet({required this.username});
 
   final String username;
-  final VoidCallback onScan;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Hi, $username',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 32),
-          Material(
-            color: amber,
-            borderRadius: BorderRadius.circular(32),
-            child: InkWell(
-              onTap: onScan,
-              borderRadius: BorderRadius.circular(32),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 56),
-                child: Column(
-                  children: [
-                    Icon(Icons.qr_code_scanner, size: 96, color: ink),
-                    SizedBox(height: 16),
-                    Text(
-                      'Scan to play',
-                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: ink),
-                    ),
-                  ],
-                ),
-              ),
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(28, 8, 28, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(Icons.laptop_mac, size: 56, color: amber),
+            const SizedBox(height: 18),
+            Text('Sign in on the computer?', textAlign: TextAlign.center, style: heading(26)),
+            const SizedBox(height: 10),
+            Text(
+              'It will open as $username.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17, color: muted),
             ),
-          ),
-        ],
+            const SizedBox(height: 28),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Sign in'),
+            ),
+            const SizedBox(height: 6),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+          ],
+        ),
       ),
     );
   }

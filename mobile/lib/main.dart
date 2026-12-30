@@ -6,6 +6,7 @@ import 'screens/connect_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/sign_in_screen.dart';
 import 'session.dart';
+import 'theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,12 +15,6 @@ void main() {
   runApp(AirMuseApp(session: session));
 }
 
-const amber = Color(0xFFFFB547);
-const teal = Color(0xFF4FD1C5);
-const ink = Color(0xFF13151D);
-const card = Color(0xFF1E2130);
-const muted = Color(0xFFA3A9B8);
-
 class AirMuseApp extends StatelessWidget {
   const AirMuseApp({super.key, required this.session});
 
@@ -27,17 +22,10 @@ class AirMuseApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = ColorScheme.fromSeed(
-      seedColor: amber,
-      brightness: Brightness.dark,
-      primary: amber,
-      onPrimary: ink,
-      surface: ink,
-    );
     return MaterialApp(
       title: 'AirMuse',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorScheme: colors, scaffoldBackgroundColor: ink),
+      theme: buildTheme(),
       home: ListenableBuilder(
         listenable: session,
         builder: (context, _) {

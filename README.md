@@ -22,6 +22,7 @@ Players sign in on the computer by scanning a QR code with the camera of the pho
 backend/   Django, REST API, WebSocket rooms, SQLite, MIDI import
 web/       The game, plain JavaScript modules, MediaPipe and Tone.js
 mobile/    Flutter app: account, QR sign-in, ranking, score history
+postman/   Postman collection that walks a player through the whole API
 ```
 
 - The camera picture and the microphone sound never leave the browser. Only the result of each note is sent.

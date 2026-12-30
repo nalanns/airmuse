@@ -2,11 +2,23 @@ class Song {
   Song.fromJson(Map<String, dynamic> json)
     : id = json['id'] as int,
       title = json['title'] as String,
-      composer = json['composer'] as String;
+      composer = json['composer'] as String,
+      slug = json['slug'] as String? ?? '',
+      author = json['author'] as String?;
 
   final int id;
   final String title;
   final String composer;
+  final String slug;
+  final String? author;
+
+  bool get isPractice => slug.startsWith('practice-');
+
+  String get group {
+    if (author != null) return 'Recorded';
+    if (slug.startsWith('own-')) return 'Pop and rock';
+    return composer == 'AirMuse original' ? 'AirMuse originals' : 'Classics';
+  }
 }
 
 class RankingRow {

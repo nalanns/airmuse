@@ -65,6 +65,9 @@ jobs:
       - uses: actions/checkout@v7
       - run: docker compose up --build --detach --wait
       - run: curl --fail --insecure --silent https://localhost/api/health
+      - run: >
+          npx --yes newman@6 run postman/AirMuse.postman_collection.json
+          --env-var base_url=https://localhost --insecure
       - run: docker compose logs
         if: failure()
 

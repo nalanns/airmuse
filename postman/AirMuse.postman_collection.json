@@ -1,0 +1,548 @@
+{
+  "info": {
+    "name": "AirMuse API",
+    "description": "Runs a player through the whole API: account, songs, scores, coach and QR sign-in. Set base_url to the server and run the collection from top to bottom.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "username",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "song",
+      "value": ""
+    },
+    {
+      "key": "results",
+      "value": ""
+    },
+    {
+      "key": "score",
+      "value": ""
+    },
+    {
+      "key": "qr_code",
+      "value": ""
+    },
+    {
+      "key": "qr_secret",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the server is ready\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"songs are loaded\", () => pm.expect(pm.response.json().songs).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/health",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Create an account",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"username\", `pm${Date.now() % 1e12}`);",
+                  "pm.collectionVariables.set(\"password\", pm.variables.replaceIn(\"{{$randomUUID}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the account is created\", () => pm.response.to.have.status(201));",
+                  "const { token, username } = pm.response.json();",
+                  "pm.collectionVariables.set(\"token\", token);",
+                  "pm.test(\"the name is the same\", () => pm.expect(username).to.eql(pm.collectionVariables.get(\"username\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"username\": \"{{username}}\", \"password\": \"{{password}}\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the server refuses it\", () => pm.expect(pm.response.code).to.be.oneOf([400, 401]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"username\": \"{{username}}\", \"password\": \"wrong password\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Who am I",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the token works\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"it is the new player\", () => pm.expect(pm.response.json().username).to.eql(pm.collectionVariables.get(\"username\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Songs and scores",
+      "item": [
+        {
+          "name": "List the songs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the list opens\", () => pm.response.to.have.status(200));",
+                  "const song = pm.response.json().find(item => item.slug === \"twinkle-twinkle\");",
+                  "pm.collectionVariables.set(\"song\", song.id);",
+                  "pm.collectionVariables.set(\"results\", JSON.stringify(song.notes.map((note, index) => (index % 5 === 4 ? null : 20))));",
+                  "pm.test(\"each song has notes\", () => pm.expect(pm.response.json().every(item => item.notes.length > 0)).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/songs"
+          }
+        },
+        {
+          "name": "Save a score",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the score is saved\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"score\", pm.response.json().id);",
+                  "pm.test(\"four of five notes are hits\", () => pm.expect(pm.response.json().accuracy).to.be.within(75, 85));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/scores",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"song\": {{song}}, \"mode\": \"play\", \"results\": {{results}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "A score with too few results",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the server refuses it\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/scores",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"song\": {{song}}, \"mode\": \"play\", \"results\": [0] }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ranking of the song",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the ranking opens\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"the player is in it\", () => pm.expect(pm.response.json().me.username).to.eql(pm.collectionVariables.get(\"username\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/songs/{{song}}/leaderboard?mode=play"
+          }
+        },
+        {
+          "name": "My scores",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the history opens\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"it has one game\", () => pm.expect(pm.response.json()).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/me/scores"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Coach",
+      "item": [
+        {
+          "name": "Ask the coach",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the coach answers\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"the tip has a text\", () => pm.expect(pm.response.json().text).to.be.a(\"string\").and.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/scores/{{score}}/coach"
+          }
+        }
+      ]
+    },
+    {
+      "name": "QR sign-in",
+      "item": [
+        {
+          "name": "The computer asks for a code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the code is ready\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"qr_code\", pm.response.json().code);",
+                  "pm.collectionVariables.set(\"qr_secret\", pm.response.json().secret);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/auth/qr",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "The computer waits",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the code is known\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"nobody approved it\", () => pm.expect(pm.response.json().status).to.eql(\"pending\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/auth/qr/{{qr_code}}/claim",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"secret\": \"{{qr_secret}}\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Someone without the secret",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the server refuses it\", () => pm.response.to.have.status(410));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/auth/qr/{{qr_code}}/claim",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"secret\": \"stolen\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "The phone approves the code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"it is approved\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/auth/qr/{{qr_code}}/approve"
+          }
+        },
+        {
+          "name": "The computer signs in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the computer gets a session\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"it is the same player\", () => pm.expect(pm.response.json().username).to.eql(pm.collectionVariables.get(\"username\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/auth/qr/{{qr_code}}/claim",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"secret\": \"{{qr_secret}}\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "The code works once",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the second try fails\", () => pm.response.to.have.status(410));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/auth/qr/{{qr_code}}/claim",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"secret\": \"{{qr_secret}}\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sign out",
+      "item": [
+        {
+          "name": "Sign out",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"the session ends\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "The old token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"it does not work any more\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/me"
+          }
+        }
+      ]
+    }
+  ]
+}

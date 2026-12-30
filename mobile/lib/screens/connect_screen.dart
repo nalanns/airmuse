@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../main.dart';
 import '../session.dart';
+import '../theme.dart';
+import '../widgets/note_stream.dart';
 import 'scan_screen.dart';
 
 class ConnectScreen extends StatelessWidget {
@@ -18,34 +19,38 @@ class ConnectScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'AirMuse',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 56, fontWeight: FontWeight.w800),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Expanded(
+              child: Padding(padding: EdgeInsets.only(top: 24, bottom: 32), child: NoteStream()),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('AirMuse', style: heading(60, weight: FontWeight.w700)),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Play songs in the air. Sing them. Beat your friends.',
+                    style: TextStyle(fontSize: 20, height: 1.35),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Open AirMuse on a computer and scan the code on its screen.',
+                    style: TextStyle(fontSize: 16, height: 1.4, color: muted),
+                  ),
+                  const SizedBox(height: 28),
+                  FilledButton.icon(
+                    onPressed: () => _scan(context),
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: const Text('Scan'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              const Text(
-                'Open AirMuse on a computer and scan the QR code on its screen.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, color: muted),
-              ),
-              const SizedBox(height: 40),
-              FilledButton.icon(
-                onPressed: () => _scan(context),
-                icon: const Icon(Icons.qr_code_scanner),
-                label: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Text('Scan', style: TextStyle(fontSize: 20)),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

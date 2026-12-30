@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../session.dart';
+import '../theme.dart';
 
 class Loader<T> extends StatefulWidget {
   const Loader({super.key, required this.session, required this.load, required this.builder});
@@ -44,13 +45,18 @@ class _LoaderState<T> extends State<Loader<T>> {
     final error = _error;
     if (error != null) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(error, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: _refresh, child: const Text('Try again')),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.wifi_off, size: 44, color: muted),
+              const SizedBox(height: 16),
+              Text(error, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17)),
+              const SizedBox(height: 24),
+              FilledButton(onPressed: _refresh, child: const Text('Try again')),
+            ],
+          ),
         ),
       );
     }
