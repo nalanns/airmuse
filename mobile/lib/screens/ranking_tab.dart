@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,7 +55,7 @@ class _RankingState extends State<_Ranking> {
       builder: (context) => _SongSheet(songs: widget.songs, selected: _song),
     );
     if (song == null || !mounted) return;
-    await HapticFeedback.selectionClick();
+    unawaited(HapticFeedback.selectionClick());
     setState(() => _song = song);
   }
 
