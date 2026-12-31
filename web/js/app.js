@@ -89,6 +89,7 @@ function signOut() {
   board.close();
   setToken(null);
   state.username = null;
+  state.song = null;
   $("top").hidden = true;
   openLogin();
 }
@@ -167,7 +168,7 @@ async function openHome() {
       state.opened = true;
       if (board.resume(songs)) return;
     }
-    openShelf(shelfOf(songs.find(song => song.id === state.song?.id) ?? songs[0]));
+    openShelf(state.song && songs.some(song => song.id === state.song.id) ? shelfOf(state.song) : "songs");
     return;
   }
   $("songs").replaceChildren(...songs.map(song => {
