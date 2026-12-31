@@ -147,6 +147,18 @@ void main() {
     }
   });
 
+  test('every tile stays in the four columns', () {
+    for (final pitches in [
+      [for (var midi = 84; midi >= 48; midi--) midi],
+      [for (var midi = 48; midi <= 84; midi++) midi],
+    ]) {
+      final level = Level([
+        for (final (i, midi) in pitches.indexed) Note(midi: midi, start: i * 0.5, length: 0.4),
+      ]);
+      expect(level.tiles.every((tile) => tile.column >= 0 && tile.column < columns), isTrue);
+    }
+  });
+
   test('good timing gives more points and mistakes cost points', () {
     final round = TileRound(Level.fromJson(_song));
     expect(round.tap(3, -2), (null, false));

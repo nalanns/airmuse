@@ -59,7 +59,7 @@ class Level {
       final before = tiles.lastOrNull;
       if (before != null && before.column == column && before.notes.first.midi != midi) {
         final up = midi > before.notes.first.midi;
-        column = up == (column < columns - 1) || column == 0 ? column + 1 : column - 1;
+        column += up && column < columns - 1 || column == 0 ? 1 : -1;
       }
       tiles.add(Tile(first: first, notes: group, column: column));
     }
