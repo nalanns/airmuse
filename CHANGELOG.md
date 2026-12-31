@@ -1,3 +1,19 @@
+## [1.1.0](https://github.com/nalanns/airmuse/compare/v1.0.1...v1.1.0) (2026-12-31)
+
+### Features
+
+* ask the coach by voice with Whisper ([a1944ce](https://github.com/nalanns/airmuse/commit/a1944ce4d13c792ff7581bc78062471387f6e997))
+* four more songs with a band for the public site ([36c8da8](https://github.com/nalanns/airmuse/commit/36c8da8a9bd328d9373f459517a70a8dc6f402de))
+* phones open the tile game with a song list ([9edce58](https://github.com/nalanns/airmuse/commit/9edce58a0ee53b0699942cbfa592b9abbc55657d))
+* play falling piano tiles on the phone in the live room ([ffe8775](https://github.com/nalanns/airmuse/commit/ffe8775dc73d965a94d5e7fc1d13b95af5b09ef2))
+* redesign the phone app and add a Postman collection ([1b4dfeb](https://github.com/nalanns/airmuse/commit/1b4dfeb7672d40db75df51b2bc7c830ed22b712a))
+
+### Bug Fixes
+
+* do not wait for the vibration in the phone app ([299dfe3](https://github.com/nalanns/airmuse/commit/299dfe3b8c3f542465ab4f8643f3d313fa9c0f4f))
+* keep every tile inside the four columns ([93e3871](https://github.com/nalanns/airmuse/commit/93e387107ac3cd232bdb7a4b62aa0162b62db12e))
+* keep Play and Join on screen when the keyboard shortens the page ([13011a7](https://github.com/nalanns/airmuse/commit/13011a7ea182595d89aa2359c4d5af3bb5f23b28))
+
 ## [1.0.1](https://github.com/nalanns/airmuse/compare/v1.0.0...v1.0.1) (2026-12-29)
 
 ### Bug Fixes
