@@ -11,7 +11,7 @@ fi
 
 cd "$(dirname "$0")"
 echo "Sending the code to $address"
-COPYFILE_DISABLE=1 tar czf - --exclude .venv --exclude __pycache__ --exclude '*.sqlite3*' \
+COPYFILE_DISABLE=1 tar czf - --exclude '*.bak' --exclude 'backend/songs/words.txt' --exclude .venv --exclude __pycache__ --exclude '*.sqlite3*' \
   backend web compose.yaml Caddyfile .dockerignore |
   ssh -i "$key" "$user@$address" "
     set -e

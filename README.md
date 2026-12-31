@@ -108,11 +108,11 @@ Songs are MIDI files in `backend/songs`, listed in `songs.json`. To add one, put
 | `sing` | `false` when the file has no voice part |
 | `free_pitch` | `true` for files with words but no melody: Sing scores the rhythm only |
 
-For songs that should stay on one computer, put MIDI or karaoke files in a `my_songs` folder next to `backend`. `run_local.sh` loads them. A `songs.json` in that folder can hold the same settings, with the file names as keys. The words can be pasted in the browser with **Add the words**; the game finds the part of the song it plays. The folder is not part of the repository or of a deploy.
+Local and Azure use the same catalog. Commit the MIDI and its catalog entry together. Keep existing slugs stable to retain scores and saved lyrics.
 
 The piano, guitar, bass and drums in `web/sounds` are single notes from the Fluid R3 GM sound library (MIT). `web/js/samples.js` plays them.
 
-Final Haftası, Hands in the Air and Merge Conflict were written for AirMuse. All other bundled melodies and words are in the public domain. `melodies.json` holds their notes, and `python manage.py build_songs` writes the MIDI files from it.
+Final Haftası, Hands in the Air and Merge Conflict were written for AirMuse. The original catalog also includes public domain melodies. Check distribution rights for added tracks before publishing. `melodies.json` holds their notes, and `python manage.py build_songs` writes the MIDI files from it.
 
 ## Tests
 

@@ -67,16 +67,29 @@ jobs:
         with:
           channel: stable
       - run: sh build_tiles.sh
-      - run: >
-          docker compose up --build --detach --wait ||
-          (sleep 10 && docker compose up --detach --wait)
-      - run: curl --fail --insecure --silent https://localhost/api/health
-      - run: curl --fail --insecure --silent https://localhost/tiles/ | grep flutter_bootstrap
+      - name: Start HTTPS on a free local port
+        run: |
+          cat > compose.override.yaml <<'EOF'
+          services:
+            caddy:
+              ports: !override
+                - "127.0.0.1::443"
+          EOF
+          docker compose up --build --detach --wait
+          address=$(docker compose port caddy 443)
+          test -n "$address"
+          echo "BASE_URL=https://localhost:${address##*:}" >> "$GITHUB_ENV"
+      - name: Check HTTPS and tiles
+        run: |
+          curl -4fsSk --retry 15 --retry-delay 2 --retry-connrefused "$BASE_URL/api/health"
+          curl -4fsSk "$BASE_URL/tiles/" | grep flutter_bootstrap
       - run: >
           npx --yes newman@6 run postman/AirMuse.postman_collection.json
-          --env-var base_url=https://localhost --insecure
-      - run: docker compose logs
-        if: failure()
+          --env-var "base_url=$BASE_URL" --insecure
+      - if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs
 
   release:
     if: github.event_name == 'push'
