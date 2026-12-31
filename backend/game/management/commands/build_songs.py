@@ -47,7 +47,8 @@ def band_notes(melody):
     bass, guitar, beat = [], [], 0
     for name, beats in melody["chords"]:
         root = ROOTS[name[0]]
-        chord = [48 + (root + step) % 12 for step in (0, 3 if name.endswith("m") else 4, 7)]
+        third = [] if name.endswith("5") else [3 if name.endswith("m") else 4]
+        chord = [48 + (root + step) % 12 for step in (0, *third, 7)]
         for part in range(beats):
             here = beat + part
             if slow and part % 2 == 0:
