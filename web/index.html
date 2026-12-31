@@ -147,9 +147,15 @@
         <p id="result-note"></p>
         <div id="coach" hidden>
           <button id="coach-ask">Ask the coach</button>
+          <p id="coach-said" hidden></p>
           <p id="coach-text" role="status"></p>
           <ul id="coach-steps"></ul>
           <button id="coach-practice" class="save" hidden>Play the practice level</button>
+          <form id="coach-question" hidden>
+            <button id="coach-voice" type="button">Ask with your voice</button>
+            <input id="coach-words" maxlength="300" autocomplete="off" aria-label="Your question" placeholder="or type a question">
+            <button id="coach-send">Send</button>
+          </form>
         </div>
         <div class="actions">
           <button id="again" class="primary">Play again</button>

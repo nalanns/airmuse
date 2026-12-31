@@ -1,4 +1,5 @@
 import json
+import logging
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
@@ -14,7 +15,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .coach.agent import coach
+from .coach.agent import CoachError, answer, coach
 from .coach.speech import SpeechError, speak
 from .models import (
     LOGIN_CODE_LIFETIME,
@@ -31,6 +32,7 @@ from .serializers import (
     CoachTipSerializer,
     HandRecordingSerializer,
     PlayRecordingSerializer,
+    QuestionSerializer,
     RecordedSongSerializer,
     RegisterSerializer,
     ScoreSerializer,
@@ -41,6 +43,8 @@ from .serializers import (
 
 LEADERBOARD_SIZE = 20
 MAX_RECORDINGS = 20
+
+log = logging.getLogger(__name__)
 
 
 class AuthThrottle(ScopedRateThrottle):
@@ -256,11 +260,12 @@ def coach_tip(request, score_id):
     score = get_object_or_404(request.user.scores.select_related("song", "user"), pk=score_id)
     if len(score.results) != len(score.song.notes):
         raise ValidationError({"detail": "Play the song again to get a tip."})
-    tip = CoachTip.objects.filter(score=score).select_related("practice__author").first()
+    tip = score.tips.filter(question="").select_related("practice__author").first()
     if tip is None:
         text, toolbox, by_agent = coach(score)
         tip, _ = CoachTip.objects.update_or_create(
             score=score,
+            question="",
             defaults={
                 "text": text,
                 "practice": toolbox.practice,
@@ -269,6 +274,32 @@ def coach_tip(request, score_id):
             },
         )
     return Response(CoachTipSerializer(tip).data)
+
+
+@api_view(["POST"])
+@throttle_classes([CoachThrottle])
+def ask_coach(request, score_id):
+    score = get_object_or_404(request.user.scores.select_related("song", "user"), pk=score_id)
+    form = QuestionSerializer(data=request.data)
+    form.is_valid(raise_exception=True)
+    question = form.validated_data["question"]
+    try:
+        text, toolbox = answer(score, question)
+    except CoachError as error:
+        log.warning("%s", error)
+        return Response(
+            {"detail": "The coach cannot answer questions right now."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    tip = CoachTip.objects.create(
+        score=score,
+        question=question,
+        text=text,
+        practice=toolbox.practice,
+        steps=toolbox.used,
+        by_agent=True,
+    )
+    return Response(CoachTipSerializer(tip).data, status=status.HTTP_201_CREATED)
 
 
 @api_view(["GET"])

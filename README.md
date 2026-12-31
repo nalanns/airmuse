@@ -12,7 +12,7 @@ EE 471 final project, Nalan Sonverdi.
 | **Sing** | The microphone listens, the browser finds the pitch of the voice, and holding each note in tune earns points. The words run along the screen. The game follows the key of the singer, and a band can play along. |
 | **Live room** | Everyone scans a QR code and plays falling piano tiles in the browser of the phone, without installing anything. The ranking on the big screen changes live. |
 
-After a song, an AI coach looks at every note, says what to fix, reads it aloud and builds a slower practice level from the hardest part.
+After a song, an AI coach looks at every note, says what to fix, reads it aloud and builds a slower practice level from the hardest part. Then the player can ask it questions, by voice or in writing.
 
 Players sign in on the computer by scanning a QR code with the camera of the phone or with the phone app. Each song has a separate ranking for Play and Sing.
 
@@ -27,7 +27,8 @@ postman/   Postman collection that walks a player through the whole API
 ```
 
 - The camera picture and the microphone sound never leave the browser. Only the result of each note is sent.
-- The coach sends note results and song titles to the AI service, no names and no words of songs.
+- The coach sends note results, song titles and the question of the player to the AI service, no names and no words of songs.
+- Whisper writes the spoken question down inside the browser, so the voice never leaves the computer.
 - The server calculates every score from the note results.
 - Passwords and session tokens are stored only as hashes.
 - Live rooms are kept in memory, so the server runs as one process.
@@ -70,6 +71,8 @@ The script asks for an NVIDIA key, takes the Azure Speech key from Mini Project 
 | `make_practice_level` | builds a slower level from the chosen sections |
 
 The model is Nemotron on NVIDIA NIM. `COACH_URL`, `COACH_MODEL` and `COACH_KEY` can point to any service with the same chat format. Azure Speech reads the answer aloud.
+
+Questions to the coach go through Whisper (`onnx-community/whisper-base` from Hugging Face, run in the browser with Transformers.js). The first question downloads the model, about 100 MB, so ask one question before a demo. The agent then answers with the same tools and remembers the last four questions about that song.
 
 ## Phone app
 

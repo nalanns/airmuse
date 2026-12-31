@@ -14,6 +14,7 @@ STEPS = 8
 TIMEOUT = 30
 LONGEST_TIP = 420
 GOOD = 95
+MEMORY = 4
 BUILT = re.compile(r"\b(built|made|created|prepared|set up|put together|ready|waiting)\b", re.I)
 PRACTICE = re.compile(r"\b(practice|slower)\b", re.I)
 REMINDER = (
@@ -32,6 +33,10 @@ Use only numbers that the tools gave you. Name a section by its start, like "the
 Never write section numbers. \
 A positive average_timing_ms means late, a negative one means early. \
 Write no lists, no emoji and no markdown."""
+ANSWERS = """Now the player asks a question about this song. Look at the tools first when the \
+answer needs a number. Build a practice level only if the player asks for one. Answer in at most \
+three short sentences of plain English, with the same rules. If the question is not about \
+AirMuse, music or practising, say kindly that you can only help with the game."""
 
 
 class CoachError(Exception):
@@ -92,12 +97,21 @@ def read_arguments(call):
     return arguments if isinstance(arguments, dict) else {}
 
 
-def run_agent(score, ask=ask):
+def start_messages(score, question):
+    first = "I just finished a song. How did I do?"
+    if not question:
+        return [{"role": "system", "content": INSTRUCTIONS}, {"role": "user", "content": first}]
+    messages = [{"role": "system", "content": f"{INSTRUCTIONS}\n{ANSWERS}"}]
+    before = score.tips.order_by("-created_at")[:MEMORY]
+    for tip in reversed(before):
+        messages.append({"role": "user", "content": tip.question or first})
+        messages.append({"role": "assistant", "content": tip.text})
+    return [*messages, {"role": "user", "content": question}]
+
+
+def run_agent(score, question, ask=ask):
     toolbox = Toolbox(score)
-    messages = [
-        {"role": "system", "content": INSTRUCTIONS},
-        {"role": "user", "content": "I just finished a song. How did I do?"},
-    ]
+    messages = start_messages(score, question)
     reminded = False
     for _ in range(STEPS):
         message = ask(messages)
@@ -112,7 +126,7 @@ def run_agent(score, ask=ask):
                     messages.append({"role": "user", "content": REMINDER})
                     continue
                 text = honest_text
-            if not text or not toolbox.used:
+            if not text or not (toolbox.used or question):
                 raise CoachError("The AI service gave no useful answer.")
             return text, toolbox
         messages.append(
@@ -151,7 +165,13 @@ def simple_tip(score):
 def coach(score):
     if settings.COACH_KEY:
         try:
-            return (*run_agent(score), True)
+            return (*run_agent(score, ""), True)
         except CoachError as error:
             log.warning("%s", error)
     return (*simple_tip(score), False)
+
+
+def answer(score, question):
+    if not settings.COACH_KEY:
+        raise CoachError("The coach has no key.")
+    return run_agent(score, question)

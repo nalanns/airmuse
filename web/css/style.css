@@ -141,6 +141,11 @@ select{font:inherit;color:var(--text);background:var(--bg);border:2px solid var(
 #coach{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:640px}
 #coach-ask{background:var(--teal);color:var(--ink);font-weight:700}
 #coach-text{font-size:22px}
+#coach-said{color:var(--muted)}
+#coach-question{display:flex;gap:10px;width:100%;max-width:620px}
+#coach-question button{white-space:nowrap}
+#coach-question input{flex:1;min-width:0}
+#coach-voice.on{background:var(--red);color:var(--ink);font-weight:700}
 #coach-steps{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px;font-size:15px}
 #coach-steps li{background:var(--card);color:var(--muted);border-radius:999px;padding:4px 14px}
 aside{display:flex;flex-direction:column;gap:16px;min-height:0;max-height:calc(100vh - 96px)}
