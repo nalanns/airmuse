@@ -20,12 +20,19 @@ String placeName(int number) {
 }
 
 class _Page extends StatelessWidget {
-  const _Page({required this.button, required this.onPressed, required this.child, this.top = 0});
+  const _Page({
+    required this.button,
+    required this.onPressed,
+    required this.child,
+    this.top = 0,
+    this.onSongs,
+  });
 
   final String button;
   final VoidCallback? onPressed;
   final Widget child;
   final double top;
+  final VoidCallback? onSongs;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -63,6 +70,11 @@ class _Page extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (onSongs != null)
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(24, 0, 24, roomy ? 12 : 4),
+                      child: TextButton(onPressed: onSongs, child: const Text('All songs')),
+                    ),
                 ],
               );
             },
@@ -74,9 +86,10 @@ class _Page extends StatelessWidget {
 }
 
 class JoinPage extends StatefulWidget {
-  const JoinPage({super.key, required this.room, this.name});
+  const JoinPage({super.key, required this.room, this.name, this.onSongs});
 
   final TileRoom room;
+  final VoidCallback? onSongs;
   final String? name;
 
   @override
@@ -107,6 +120,7 @@ class _JoinPageState extends State<JoinPage> {
     return _Page(
       button: widget.room.joining ? 'Joining…' : 'Join',
       onPressed: widget.room.joining ? null : _join,
+      onSongs: widget.onSongs,
       top: 0.34,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -177,22 +191,35 @@ class LobbyPage extends StatelessWidget {
 }
 
 class ResultPage extends StatelessWidget {
-  const ResultPage({super.key, required this.room, required this.round, required this.onPlay});
+  const ResultPage({
+    super.key,
+    required this.title,
+    required this.round,
+    required this.onPlay,
+    this.room,
+    this.best = 0,
+    this.onSongs,
+  });
 
-  final TileRoom room;
+  final String title;
+  final TileRoom? room;
+  final int best;
+  final VoidCallback? onSongs;
   final TileRound round;
   final VoidCallback onPlay;
 
   @override
   Widget build(BuildContext context) {
+    final room = this.room;
     return _Page(
       button: 'Play again',
       onPressed: onPlay,
+      onSongs: onSongs,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            room.title,
+            title,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 17, color: muted),
           ),
@@ -215,14 +242,21 @@ class ResultPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 28),
-          if (room.rank > 0)
+          if (room != null && room.rank > 0)
             Text(
               '${placeName(room.rank)} of ${room.players.length}',
               textAlign: TextAlign.center,
               style: heading(28),
             ),
           const SizedBox(height: 24),
-          RoomRanking(room: room),
+          if (room != null)
+            RoomRanking(room: room)
+          else
+            Text(
+              round.points >= best ? 'Your best score' : 'Your best score is $best',
+              textAlign: TextAlign.center,
+              style: heading(24),
+            ),
         ],
       ),
     );

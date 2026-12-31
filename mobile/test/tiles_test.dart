@@ -7,6 +7,7 @@ import 'package:airmuse/tiles/level.dart';
 import 'package:airmuse/tiles/pages.dart';
 import 'package:airmuse/tiles/room.dart';
 import 'package:airmuse/tiles/round.dart';
+import 'package:airmuse/tiles/songs.dart';
 import 'package:airmuse/tiles/sounds.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -278,6 +279,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Another song'), findsOneWidget);
     expect(find.text('Play'), findsOneWidget);
+    room.dispose();
+  });
+
+  testWidgets('a phone without a room picks a song and plays alone', (tester) async {
+    tester.view
+      ..physicalSize = const Size(400, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dispatcher = tester.platformDispatcher
+      ..accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    final sounds = FakeSounds();
+    final room = TileRoom(connect: () => FakeChannel(_answer), storage: MemoryStorage());
+    await tester.pumpWidget(
+      TilesApp(room: room, sounds: sounds, songs: () async => [TileSong.fromJson(_song)]),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scale'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.tapAt(const Offset(50, 600));
+    expect(sounds.played, [60]);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Play again'), findsOneWidget);
+    await tester.tap(find.text('All songs'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pick a song'), findsOneWidget);
+    await tester.tap(find.text('Join a room'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNWidgets(2));
     room.dispose();
   });
 

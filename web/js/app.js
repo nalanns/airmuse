@@ -553,9 +553,13 @@ $("host-plays").onchange = event => {
 $("room-start").onclick = () => state.room.send({ type: "start" });
 $("room-leave").onclick = goHome;
 
+const onPhone = () =>
+  matchMedia("(hover: none) and (pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+
 async function begin() {
   const code = new URLSearchParams(location.search).get("login");
   if (code) return location.replace(`login.html?code=${encodeURIComponent(code)}`);
+  if (NEW && onPhone() && await hasTiles()) return location.replace("tiles/");
   if (!getToken()) return openLogin();
   const user = await api.get("me").catch(error => error);
   if (user.username) return signIn({ token: getToken(), username: user.username });

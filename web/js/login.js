@@ -19,6 +19,7 @@ async function approve(button, username) {
     await api.post(`auth/qr/${encodeURIComponent(code)}/approve`);
     $("done-name").textContent = username;
     show("done");
+    $("play-here").hidden = !(await fetch("tiles/index.html", { method: "HEAD" }).catch(() => ({}))).ok;
   } catch (error) {
     if (GONE.includes(error.status)) show("expired");
     else toast(error.message);

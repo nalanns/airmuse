@@ -17,9 +17,18 @@ const _smallest = 84.0;
 const _gap = 5.0;
 
 class GamePage extends StatefulWidget {
-  const GamePage({super.key, required this.room, required this.sounds, required this.onEnd});
+  const GamePage({
+    super.key,
+    required this.level,
+    required this.sounds,
+    required this.onEnd,
+    this.room,
+    this.onQuit,
+  });
 
-  final TileRoom room;
+  final Level level;
+  final TileRoom? room;
+  final VoidCallback? onQuit;
   final Sounds sounds;
   final ValueChanged<TileRound> onEnd;
 
@@ -28,7 +37,7 @@ class GamePage extends StatefulWidget {
 }
 
 class _GamePageState extends State<GamePage> with SingleTickerProviderStateMixin {
-  late final TileRound _round = TileRound(widget.room.level!);
+  late final TileRound _round = TileRound(widget.level);
   late final Ticker _ticker = createTicker(_tick);
   late final _Scene _scene = _Scene(_round);
   bool _ended = false;
@@ -36,7 +45,7 @@ class _GamePageState extends State<GamePage> with SingleTickerProviderStateMixin
   @override
   void initState() {
     super.initState();
-    widget.room.send({'type': 'begin'});
+    widget.room?.send({'type': 'begin'});
     _ticker.start();
   }
 
@@ -56,13 +65,13 @@ class _GamePageState extends State<GamePage> with SingleTickerProviderStateMixin
     if (_ended || !_round.finished(time)) return;
     _ended = true;
     _ticker.stop();
-    widget.room.send({'type': 'end', 'results': _round.results, 'wrong': _round.wrong});
+    widget.room?.send({'type': 'end', 'results': _round.results, 'wrong': _round.wrong});
     WidgetsBinding.instance.addPostFrameCallback((_) => widget.onEnd(_round));
   }
 
   void _report(Tile tile, int? errorMs) {
     for (var i = 0; i < tile.notes.length; i++) {
-      widget.room.send({'type': 'note', 'index': tile.first + i, 'error_ms': errorMs});
+      widget.room?.send({'type': 'note', 'index': tile.first + i, 'error_ms': errorMs});
     }
   }
 
@@ -79,22 +88,40 @@ class _GamePageState extends State<GamePage> with SingleTickerProviderStateMixin
       _report(hit.tile, hit.errorMs);
     } else if (wrong) {
       widget.sounds.wrong();
-      widget.room.send({'type': 'wrong'});
+      widget.room?.send({'type': 'wrong'});
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final padding = MediaQuery.paddingOf(context);
+    final onQuit = widget.onQuit;
     return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) => Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: (event) => _tap(event, constraints.maxWidth),
-          child: CustomPaint(
-            size: constraints.biggest,
-            painter: _TilesPainter(_scene, MediaQuery.paddingOf(context)),
+      body: Stack(
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) => Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (event) => _tap(event, constraints.maxWidth),
+              child: CustomPaint(
+                size: constraints.biggest,
+                painter: _TilesPainter(_scene, padding),
+              ),
+            ),
           ),
-        ),
+          if (onQuit != null)
+            Positioned(
+              left: 10,
+              top: padding.top + 28,
+              child: IconButton(
+                onPressed: onQuit,
+                tooltip: 'Back to the songs',
+                iconSize: 30,
+                color: light,
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ),
+        ],
       ),
     );
   }
