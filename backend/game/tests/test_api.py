@@ -204,7 +204,7 @@ class SongTests(ApiTestCase):
         self.assertEqual(response.status_code, 201, response.data)
         self.assertEqual(response.data["author"], "nalan")
         self.assertEqual([note["midi"] for note in response.data["notes"]], [52, 53, 54, 55])
-        call_command("load_songs", own=Path("none"), stdout=StringIO())
+        call_command("load_songs", stdout=StringIO())
         path = f"/api/songs/{response.data['id']}"
         self.assertEqual(other.delete(path).status_code, 404)
         self.assertEqual(nalan.delete(path).status_code, 204)
@@ -226,7 +226,7 @@ class SongTests(ApiTestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_the_band_of_a_song(self):
-        call_command("load_songs", own=Path("none"), stdout=StringIO())
+        call_command("load_songs", stdout=StringIO())
         song = Song.objects.get(slug="final-haftasi")
         music = self.client.get(f"/api/songs/{song.id}/music").json()
         self.assertTrue(music["drums"] and music["band"])
@@ -235,9 +235,21 @@ class SongTests(ApiTestCase):
         folder = Path(tempfile.mkdtemp())
         shutil.copy(settings.BASE_DIR / "songs" / "fur_elise.mid", folder / "Me - Tune.mid")
         (folder / "songs.json").write_text(
-            json.dumps({"Me - Tune.mid": {"title": "Mine", "to": 5, "sing": False}})
+            json.dumps(
+                [
+                    {
+                        "file": "Me - Tune.mid",
+                        "title": "Mine",
+                        "to": 5,
+                        "sing": False,
+                        "slug": "own-me-tune",
+                        "composer": "Me",
+                        "level": 0,
+                    }
+                ]
+            )
         )
-        call_command("load_songs", own=folder, stdout=StringIO())
+        call_command("load_songs", folder=folder, stdout=StringIO())
         song = Song.objects.get(slug="own-me-tune")
         self.assertEqual((song.title, song.composer, song.can_sing), ("Mine", "Me", False))
         self.assertLess(song.duration, 7)
@@ -246,16 +258,9 @@ class SongTests(ApiTestCase):
             f"/api/songs/{song.id}/words", {"texts": texts}, format="json"
         )
         self.assertEqual(response.status_code, 200)
-        call_command("load_songs", own=folder, stdout=StringIO())
+        call_command("load_songs", folder=folder, stdout=StringIO())
         song.refresh_from_db()
         self.assertEqual([note["text"] for note in song.notes], texts)
-        new_texts = ["lo ", None, *texts[2:]]
-        (folder / "new_words.json").write_text(json.dumps({"Me - Tune.mid": new_texts}))
-        for _ in range(2):
-            call_command("load_songs", own=folder, stdout=StringIO())
-            song.refresh_from_db()
-            self.assertEqual([note.get("text") for note in song.notes], new_texts)
-        self.assertFalse((folder / "new_words.json").exists())
 
     def test_bad_recordings_are_rejected(self):
         nalan = self.sign_up()
@@ -271,25 +276,13 @@ class SongTests(ApiTestCase):
             response = nalan.post("/api/songs", {"title": "x", "notes": notes}, format="json")
             self.assertEqual(response.status_code, 400, notes)
 
-    def test_own_songs_follow_the_folder(self):
-        folder = Path(tempfile.mkdtemp())
-        shutil.copy(
-            settings.BASE_DIR / "songs/twinkle_twinkle.mid", folder / "Mozart - My Star.mid"
-        )
-        (folder / "broken.kar").write_bytes(b"nope")
-        errors = StringIO()
-        call_command("load_songs", own=folder, stdout=StringIO(), stderr=errors)
-        song = self.client.get("/api/songs").data[0]
-        self.assertEqual((song["title"], song["composer"]), ("My Star", "Mozart"))
-        self.assertIn("Skipped broken.kar", errors.getvalue())
-        (folder / "Mozart - My Star.mid").unlink()
-        call_command("load_songs", own=folder, stdout=StringIO(), stderr=StringIO())
-        self.assertFalse(Song.objects.filter(title="My Star").exists())
-
     def test_bundled_songs_load_twice_without_duplicates(self):
-        call_command("load_songs", own=Path("none"), stdout=StringIO())
-        call_command("load_songs", own=Path("none"), stdout=StringIO())
+        call_command("load_songs", stdout=StringIO())
+        call_command("load_songs", stdout=StringIO())
         songs = self.client.get("/api/songs").data
+        catalog = json.loads((settings.BASE_DIR / "songs/songs.json").read_text())
+        self.assertCountEqual([s["slug"] for s in songs], [e["slug"] for e in catalog])
+        songs = [s for s in songs if not s["slug"].startswith(Song.OWN)]
         self.assertEqual(len(songs), 17)
         self.assertTrue(all(song["has_music"] for song in songs if song["slug"] != "fur-elise"))
         for song in songs:

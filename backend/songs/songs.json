@@ -117,5 +117,186 @@
     "composer": "Turkish folk song",
     "file": "uskudar.mid",
     "level": 3
+  },
+  {
+    "slug": "own-americanidiot",
+    "file": "AmericanIdiot.mid",
+    "level": 0,
+    "title": "American Idiot",
+    "composer": "Green Day",
+    "voices": [
+      [
+        5,
+        6
+      ]
+    ],
+    "to": 89
+  },
+  {
+    "slug": "own-backstreet-boys-i-want-it-that-way",
+    "file": "Backstreet Boys - I Want It That Way.mid",
+    "level": 0,
+    "title": "I Want It That Way",
+    "composer": "Backstreet Boys",
+    "voices": [
+      [
+        4,
+        3
+      ]
+    ],
+    "from": 13.5,
+    "to": 71.9
+  },
+  {
+    "slug": "own-boulevardofbrokendreams",
+    "file": "BoulevardofBrokenDreams.mid",
+    "level": 0,
+    "title": "Boulevard of Broken Dreams",
+    "composer": "Green Day",
+    "voices": [
+      [
+        1,
+        11
+      ],
+      [
+        1,
+        12
+      ]
+    ],
+    "to": 80
+  },
+  {
+    "slug": "own-eminem-the-real-slim-shady",
+    "file": "Eminem - The Real Slim Shady.mid",
+    "level": 0,
+    "title": "The Real Slim Shady",
+    "composer": "Eminem",
+    "voices": [
+      [
+        1,
+        0
+      ]
+    ],
+    "from": 16,
+    "to": 60,
+    "sing": false
+  },
+  {
+    "slug": "own-fly-me-to-the-moon",
+    "file": "Fly-Me-To-The-Moon.mid",
+    "level": 0,
+    "title": "Fly Me to the Moon",
+    "composer": "Bart Howard",
+    "voices": [
+      [
+        0,
+        15
+      ]
+    ],
+    "from": 11,
+    "to": 77
+  },
+  {
+    "slug": "own-gangstas-paradise-1",
+    "file": "Gangsta's-Paradise-1.mid",
+    "level": 0,
+    "title": "Gangsta's Paradise",
+    "composer": "Coolio",
+    "voices": [
+      [
+        1,
+        0
+      ]
+    ],
+    "from": 17.5,
+    "to": 53,
+    "lowest": 79,
+    "sing": false
+  },
+  {
+    "slug": "own-ikissedagirl",
+    "file": "IKissedAGirl.mid",
+    "level": 0,
+    "title": "I Kissed a Girl",
+    "composer": "Katy Perry",
+    "voices": [
+      [
+        2,
+        0
+      ],
+      [
+        5,
+        6
+      ]
+    ],
+    "from": 4,
+    "to": 62.5,
+    "free_pitch": true
+  },
+  {
+    "slug": "own-queen-bohemian-rhapsody",
+    "file": "Queen - Bohemian Rhapsody.mid",
+    "level": 0,
+    "title": "Bohemian Rhapsody",
+    "composer": "Queen",
+    "voices": [
+      [
+        1,
+        5
+      ],
+      [
+        2,
+        4
+      ]
+    ],
+    "from": 52,
+    "to": 145
+  },
+  {
+    "slug": "own-spongbobsquarpantstheme",
+    "file": "SpongBobSquarPantsTheme.mid",
+    "level": 0,
+    "title": "SpongeBob SquarePants",
+    "composer": "Theme song",
+    "voices": [
+      [
+        2,
+        1
+      ],
+      [
+        4,
+        2
+      ]
+    ]
+  },
+  {
+    "slug": "own-tetris-tetris-main-theme",
+    "file": "Tetris - Tetris Main Theme.mid",
+    "level": 0,
+    "title": "Tetris Theme",
+    "composer": "Korobeiniki",
+    "voices": [
+      [
+        1,
+        0
+      ]
+    ],
+    "lowest": 60
+  },
+  {
+    "slug": "own-eminem-mockingbird",
+    "file": "eminem-mockingbird.mid",
+    "level": 0,
+    "title": "Mockingbird",
+    "composer": "Eminem",
+    "voices": [
+      [
+        2,
+        0
+      ]
+    ],
+    "to": 43,
+    "lowest": 60,
+    "sing": false
   }
 ]

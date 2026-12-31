@@ -18,7 +18,6 @@ if [ ! -d .venv ]; then
 fi
 .venv/bin/pip install --quiet --disable-pip-version-check -r requirements.txt
 
-mkdir -p ../my_songs
 if [ -f ../keys.env ]; then
   set -a
   . ../keys.env

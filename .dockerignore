@@ -6,3 +6,7 @@ mobile
 **/.venv
 **/*.sqlite3*
 web/tests
+
+my_songs
+backend/songs/*.bak
+backend/songs/words.txt
