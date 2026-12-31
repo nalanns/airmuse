@@ -281,6 +281,29 @@ void main() {
     room.dispose();
   });
 
+  testWidgets('the buttons stay on a screen shortened by the keyboard', (tester) async {
+    tester.view
+      ..physicalSize = const Size(375, 740)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dispatcher = tester.platformDispatcher
+      ..accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    final room = TileRoom(connect: () => FakeChannel(_answer), storage: MemoryStorage());
+    await tester.pumpWidget(TilesApp(room: room, sounds: FakeSounds(), code: 'ABCD'));
+    await tester.pumpAndSettle();
+    await tester.showKeyboard(find.byType(TextField));
+    tester.view.physicalSize = const Size(375, 320);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(find.text('Join').hitTestable(), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'nalan');
+    await tester.tap(find.text('Join'));
+    await tester.pumpAndSettle();
+    expect(find.text('Play').hitTestable(), findsOneWidget);
+    room.dispose();
+  });
+
   testWidgets('a wrong code asks for the code again', (tester) async {
     final dispatcher = tester.platformDispatcher
       ..accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);

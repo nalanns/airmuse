@@ -20,9 +20,12 @@ String placeName(int number) {
 }
 
 class _Page extends StatelessWidget {
-  const _Page({required this.children});
+  const _Page({required this.button, required this.onPressed, required this.child, this.top = 0});
 
-  final List<Widget> children;
+  final String button;
+  final VoidCallback? onPressed;
+  final Widget child;
+  final double top;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -30,7 +33,40 @@ class _Page extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
-          child: ListView(padding: const EdgeInsets.only(bottom: 28), children: children),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final height = constraints.maxHeight;
+              final roomy = height >= 540;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: ListView(
+                      padding: EdgeInsets.fromLTRB(0, roomy ? 0 : 16, 0, 12),
+                      children: [
+                        SizedBox(
+                          height: roomy ? height * top : 0,
+                          child: roomy && top > 0 ? const NoteStream() : null,
+                        ),
+                        SizedBox(height: roomy ? 28 : 0),
+                        Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: child),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(24, 8, 24, roomy ? 24 : 10),
+                    child: SizedBox(
+                      height: roomy ? 68 : 54,
+                      child: FilledButton(
+                        onPressed: onPressed,
+                        child: Text(button, style: heading(roomy ? 24 : 20, color: ink)),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     ),
@@ -61,6 +97,7 @@ class _JoinPageState extends State<JoinPage> {
 
   void _join() {
     if (_name.text.trim().isEmpty || _code.text.trim().isEmpty) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     widget.room.join(_code.text, _name.text);
   }
 
@@ -68,51 +105,43 @@ class _JoinPageState extends State<JoinPage> {
   Widget build(BuildContext context) {
     final error = widget.room.error;
     return _Page(
-      children: [
-        const SizedBox(height: 200, child: NoteStream()),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(28, 28, 28, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('AirMuse Tiles', style: heading(40, weight: FontWeight.w700)),
-              const SizedBox(height: 12),
-              const Text(
-                'Tap the falling tiles and play the song. Your score goes to the big screen.',
-                style: TextStyle(fontSize: 17, height: 1.4, color: muted),
-              ),
-              const SizedBox(height: 26),
-              if (_askCode || error != null) ...[
-                TextField(
-                  controller: _code,
-                  maxLength: 4,
-                  textCapitalization: TextCapitalization.characters,
-                  autocorrect: false,
-                  decoration: const InputDecoration(labelText: 'Room code', counterText: ''),
-                ),
-                const SizedBox(height: 14),
-              ],
-              TextField(
-                controller: _name,
-                maxLength: 20,
-                autocorrect: false,
-                onSubmitted: (_) => _join(),
-                decoration: const InputDecoration(labelText: 'Your name', counterText: ''),
-              ),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  child: Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                ),
-              const SizedBox(height: 22),
-              FilledButton(
-                onPressed: widget.room.joining ? null : _join,
-                child: Text(widget.room.joining ? 'Joining…' : 'Join'),
-              ),
-            ],
+      button: widget.room.joining ? 'Joining…' : 'Join',
+      onPressed: widget.room.joining ? null : _join,
+      top: 0.34,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('AirMuse Tiles', style: heading(40, weight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          const Text(
+            'Tap the falling tiles. Your score goes to the big screen.',
+            style: TextStyle(fontSize: 17, height: 1.4, color: muted),
           ),
-        ),
-      ],
+          const SizedBox(height: 20),
+          if (_askCode || error != null) ...[
+            TextField(
+              controller: _code,
+              maxLength: 4,
+              textCapitalization: TextCapitalization.characters,
+              autocorrect: false,
+              decoration: const InputDecoration(labelText: 'Room code', counterText: ''),
+            ),
+            const SizedBox(height: 14),
+          ],
+          TextField(
+            controller: _name,
+            maxLength: 20,
+            autocorrect: false,
+            onSubmitted: (_) => _join(),
+            decoration: const InputDecoration(labelText: 'Your name', counterText: ''),
+          ),
+          if (error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -126,28 +155,23 @@ class LobbyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Page(
-      children: [
-        const SizedBox(height: 150, child: NoteStream()),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(28, 26, 28, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(room.title, style: heading(34)),
-              const SizedBox(height: 14),
-              const Text(
-                'Tap each tile when it reaches the white line. '
-                'A wrong tap or a missed tile costs $mistakePoints points.',
-                style: TextStyle(fontSize: 17, height: 1.4, color: muted),
-              ),
-              const SizedBox(height: 24),
-              FilledButton(onPressed: onPlay, child: const Text('Play')),
-              const SizedBox(height: 30),
-              RoomRanking(room: room),
-            ],
+      button: 'Play',
+      onPressed: onPlay,
+      top: 0.28,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(room.title, style: heading(34)),
+          const SizedBox(height: 14),
+          const Text(
+            'Tap each tile when it reaches the white line. '
+            'A wrong tap or a missed tile costs $mistakePoints points.',
+            style: TextStyle(fontSize: 17, height: 1.4, color: muted),
           ),
-        ),
-      ],
+          const SizedBox(height: 24),
+          RoomRanking(room: room),
+        ],
+      ),
     );
   }
 }
@@ -162,50 +186,45 @@ class ResultPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Page(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(28, 48, 28, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      button: 'Play again',
+      onPressed: onPlay,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            room.title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 17, color: muted),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '${round.points}',
+            textAlign: TextAlign.center,
+            style: heading(76, color: amber, weight: FontWeight.w700),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              AccuracyRing(percent: round.accuracy, color: teal),
+              const SizedBox(width: 16),
               Text(
-                room.title,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 17, color: muted),
+                '${round.bestCombo} in a row\n${round.wrong} wrong ${round.wrong == 1 ? 'tap' : 'taps'}',
+                style: const TextStyle(fontSize: 16, height: 1.45),
               ),
-              const SizedBox(height: 10),
-              Text(
-                '${round.points}',
-                textAlign: TextAlign.center,
-                style: heading(76, color: amber, weight: FontWeight.w700),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AccuracyRing(percent: round.accuracy, color: teal),
-                  const SizedBox(width: 16),
-                  Text(
-                    '${round.bestCombo} in a row\n${round.wrong} wrong ${round.wrong == 1 ? 'tap' : 'taps'}',
-                    style: const TextStyle(fontSize: 16, height: 1.45),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 28),
-              if (room.rank > 0)
-                Text(
-                  '${placeName(room.rank)} of ${room.players.length}',
-                  textAlign: TextAlign.center,
-                  style: heading(28),
-                ),
-              const SizedBox(height: 24),
-              FilledButton(onPressed: onPlay, child: const Text('Play again')),
-              const SizedBox(height: 30),
-              RoomRanking(room: room),
             ],
           ),
-        ),
-      ],
+          const SizedBox(height: 28),
+          if (room.rank > 0)
+            Text(
+              '${placeName(room.rank)} of ${room.players.length}',
+              textAlign: TextAlign.center,
+              style: heading(28),
+            ),
+          const SizedBox(height: 24),
+          RoomRanking(room: room),
+        ],
+      ),
     );
   }
 }
@@ -238,13 +257,13 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = mine ? ink : light;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(8, 9, 18, 9),
       decoration: BoxDecoration(
-        color: mine ? amber : card,
+        color: card,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: mine ? amber : card, width: 2),
       ),
       child: Row(
         children: [
@@ -253,7 +272,7 @@ class _Row extends StatelessWidget {
             child: Text(
               '$place',
               textAlign: TextAlign.center,
-              style: heading(16, color: color),
+              style: heading(16, color: mine ? amber : light),
             ),
           ),
           Avatar(name: player.name, size: 34),
@@ -263,10 +282,10 @@ class _Row extends StatelessWidget {
               player.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: color),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ),
-          Text('${player.points}', style: heading(18, color: mine ? ink : teal)),
+          Text('${player.points}', style: heading(18, color: mine ? amber : teal)),
         ],
       ),
     );
