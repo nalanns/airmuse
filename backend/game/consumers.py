@@ -104,7 +104,9 @@ class RoomConsumer(AsyncWebsocketConsumer):
         username = await find_user(message.get("token"))
         if username is None:
             raise RoomError("Please sign in again.")
-        room = registry.create(await find_song(message.get("song")))
+        room = registry.create(
+            await find_song(message.get("song")), solo=message.get("solo") is True
+        )
         await self.enter(room)
         self.hosting = True
         if message.get("play"):
@@ -158,8 +160,26 @@ class RoomConsumer(AsyncWebsocketConsumer):
         await broadcast(self.room, self.room.snapshot())
         self.room.timer = asyncio.create_task(finish_later(self.room, start_at))
 
-    async def on_note(self, message):
+    def require_player(self):
         if self.player is None:
             raise RoomError("Join the room first.")
+
+    async def on_begin(self, message):
+        self.require_player()
+        self.room.begin(self.player)
+        schedule_ranking(self.room)
+
+    async def on_wrong(self, message):
+        self.require_player()
+        if self.room.wrong(self.player):
+            schedule_ranking(self.room)
+
+    async def on_end(self, message):
+        self.require_player()
+        if self.room.end(self.player, message.get("results"), message.get("wrong")):
+            schedule_ranking(self.room)
+
+    async def on_note(self, message):
+        self.require_player()
         if self.room.record(self.player, message.get("index"), message.get("error_ms")):
             schedule_ranking(self.room)

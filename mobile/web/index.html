@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#13151d">
+  <title>AirMuse Tiles</title>
+  <link rel="icon" href="/icon.svg">
+  <style>
+    html, body { height: 100%; margin: 0; background: #13151d; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
+    #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 22px; }
+    #loading div { display: flex; gap: 10px; }
+    #loading i { width: 26px; height: 60px; border-radius: 9px; animation: fall 1.1s ease-in-out infinite; }
+    #loading i:nth-child(1) { background: #c59bff; }
+    #loading i:nth-child(2) { background: #5ec8f2; animation-delay: .14s; }
+    #loading i:nth-child(3) { background: #8fdb7c; animation-delay: .28s; }
+    #loading i:nth-child(4) { background: #ffb547; animation-delay: .42s; }
+    @keyframes fall { 50% { transform: translateY(22px); opacity: .45; } }
+    @media (prefers-reduced-motion: reduce) { #loading i { animation: none; } }
+  </style>
+  <script src="/js/tile-sounds.js" type="module"></script>
+</head>
+<body>
+  <div id="loading" role="status" aria-label="Loading"><div><i></i><i></i><i></i><i></i></div></div>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

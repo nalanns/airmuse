@@ -10,7 +10,7 @@ EE 471 final project, Nalan Sonverdi.
 |---|---|
 | **Play** | The right hand chooses a note by its height and plays it with a pinch. Octaves change by themselves. In the harder mode the left hand chooses the octave, sharp and flat, and the screen shows when. Points depend on the right note and on timing. |
 | **Sing** | The microphone listens, the browser finds the pitch of the voice, and holding each note in tune earns points. The words run along the screen. The game follows the key of the singer, and a band can play along. |
-| **Live room** | Everyone scans a QR code and plays the same song at the same time on a phone. The ranking on the big screen changes live. |
+| **Live room** | Everyone scans a QR code and plays falling piano tiles in the browser of the phone, without installing anything. The ranking on the big screen changes live. |
 
 After a song, an AI coach looks at every note, says what to fix, reads it aloud and builds a slower practice level from the hardest part.
 
@@ -22,6 +22,7 @@ Players sign in on the computer by scanning a QR code with the camera of the pho
 backend/   Django, REST API, WebSocket rooms, SQLite, MIDI import
 web/       The game, plain JavaScript modules, MediaPipe and Tone.js
 mobile/    Flutter app: account, QR sign-in, ranking, score history
+           `lib/tiles` is the tile game of the live room, built for the browser
 postman/   Postman collection that walks a player through the whole API
 ```
 

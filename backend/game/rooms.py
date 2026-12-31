@@ -10,6 +10,8 @@ MAX_PLAYERS = 60
 MAX_AGE = 3 * 60 * 60
 COUNTDOWN = 5
 GRACE = 1.5
+MISTAKE_POINTS = 25
+MAX_WRONG = 10_000
 
 LOBBY, PLAYING, FINISHED = "lobby", "playing", "finished"
 
@@ -24,16 +26,40 @@ class Player:
         self.key = secrets.token_urlsafe(16)
         self.name = name
         self.online = True
+        self.clear()
+
+    def clear(self):
         self.results = {}
+        self.wrong = 0
+        self.running = False
+        self.rounds = 0
+        self.best = (0, 0)
 
     @property
     def points(self):
         return sum(play_points(error) for error in self.results.values())
 
+    def begin(self):
+        self.results = {}
+        self.wrong = 0
+        self.running = True
+
+    def summary(self, total):
+        played = [self.results.get(index) for index in range(total)]
+        points, accuracy = summarize(Mode.PLAY, played)
+        missed = sum(play_points(error) == 0 for error in self.results.values())
+        return max(0, points - MISTAKE_POINTS * (missed + self.wrong)), accuracy
+
+    def end(self, total):
+        self.running = False
+        self.rounds += 1
+        self.best = max(self.best, self.summary(total))
+
 
 class Room:
-    def __init__(self, code, song):
+    def __init__(self, code, song, solo=False):
         self.code = code
+        self.solo = solo
         self.host_key = secrets.token_urlsafe(16)
         self.host_player = None
         self.song = song
@@ -72,9 +98,11 @@ class Room:
         self.song = song
         self.status = LOBBY
         for player in self.players.values():
-            player.results = {}
+            player.clear()
 
     def start(self, now=None):
+        if self.solo:
+            raise RoomError("Everyone starts on their own phone.")
         if self.status == PLAYING:
             raise RoomError("The song is already playing.")
         if not self.players:
@@ -91,7 +119,7 @@ class Room:
         return self.start_at + last["start"] + last["length"] + GRACE
 
     def record(self, player, index, error_ms):
-        if self.status != PLAYING:
+        if not (player.running if self.solo else self.status == PLAYING):
             return False
         if not isinstance(index, int) or not 0 <= index < len(self.song["notes"]):
             return False
@@ -104,6 +132,29 @@ class Room:
         player.results[index] = error_ms
         return True
 
+    def begin(self, player):
+        if not self.solo:
+            raise RoomError("The host starts the song in this room.")
+        player.begin()
+
+    def wrong(self, player):
+        if player.running and player.wrong < MAX_WRONG:
+            player.wrong += 1
+            return True
+        return False
+
+    def end(self, player, results, wrong):
+        if not player.running:
+            return False
+        player.results = {}
+        if isinstance(results, list) and len(results) == len(self.song["notes"]):
+            for index, error_ms in enumerate(results):
+                self.record(player, index, error_ms)
+        if type(wrong) is int and 0 <= wrong <= MAX_WRONG:
+            player.wrong = wrong
+        player.end(len(self.song["notes"]))
+        return True
+
     def finish(self):
         self.status = FINISHED
 
@@ -111,23 +162,24 @@ class Room:
         total = len(self.song["notes"])
         rows = []
         for player in self.players.values():
-            results = [player.results.get(index) for index in range(total)]
-            points, accuracy = summarize(Mode.PLAY, results)
-            rows.append(
-                {
-                    "id": player.id,
-                    "name": player.name,
-                    "points": points,
-                    "accuracy": accuracy,
-                    "online": player.online,
-                }
-            )
+            row = {"id": player.id, "name": player.name, "online": player.online}
+            if self.solo:
+                points, accuracy = player.best
+                if player.running:
+                    points, accuracy = max(player.best, player.summary(total))
+                    row["progress"] = round(100 * (max(player.results, default=-1) + 1) / total)
+                row["rounds"] = player.rounds
+            else:
+                results = [player.results.get(index) for index in range(total)]
+                points, accuracy = summarize(Mode.PLAY, results)
+            rows.append({**row, "points": points, "accuracy": accuracy})
         return sorted(rows, key=lambda row: (-row["points"], row["id"]))
 
     def snapshot(self):
         return {
             "type": "state",
             "code": self.code,
+            "solo": self.solo,
             "status": self.status,
             "song": self.song,
             "start_at": self.start_at if self.status == PLAYING else None,
@@ -139,7 +191,7 @@ class RoomRegistry:
     def __init__(self):
         self.rooms = {}
 
-    def create(self, song):
+    def create(self, song, solo=False):
         now = time.time()
         for code, room in list(self.rooms.items()):
             if now - room.created_at > MAX_AGE:
@@ -148,7 +200,7 @@ class RoomRegistry:
             code = "".join(secrets.choice(CODE_LETTERS) for _ in range(4))
             if code not in self.rooms:
                 break
-        room = self.rooms[code] = Room(code, song)
+        room = self.rooms[code] = Room(code, song, solo)
         return room
 
     def get(self, code):

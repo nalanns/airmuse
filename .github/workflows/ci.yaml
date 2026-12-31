@@ -63,8 +63,13 @@ jobs:
       DJANGO_SECRET_KEY: only-for-this-check
     steps:
       - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: sh build_tiles.sh
       - run: docker compose up --build --detach --wait
       - run: curl --fail --insecure --silent https://localhost/api/health
+      - run: curl --fail --insecure --silent https://localhost/tiles/ | grep flutter_bootstrap
       - run: >
           npx --yes newman@6 run postman/AirMuse.postman_collection.json
           --env-var base_url=https://localhost --insecure
@@ -111,6 +116,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: main
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: sh build_tiles.sh
       - name: Prepare the SSH key
         run: |
           install -m 700 -d ~/.ssh

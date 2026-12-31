@@ -25,8 +25,7 @@ export function closest({ lowest, step }, count, midi) {
   return { index, rate: 2 ** ((midi - lowest - index * step) / 12) };
 }
 
-export async function loadSamples(context) {
-  const names = Object.keys(SOUNDS);
+export async function loadSamples(context, names = Object.keys(SOUNDS)) {
   const buffers = await Promise.all(names.map(async name => {
     const response = await fetch(new URL(`${name}.flac`, FOLDER));
     if (!response.ok) throw new Error(`The sound of the ${name} is missing.`);

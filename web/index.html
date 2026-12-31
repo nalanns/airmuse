@@ -107,6 +107,25 @@
     </div>
   </section>
 
+  <section id="board" hidden>
+    <div class="card join-card">
+      <h2>Scan to play</h2>
+      <div id="board-qr" class="qr"></div>
+      <p id="board-code" class="code"></p>
+      <p id="board-link"></p>
+    </div>
+    <div class="board-main">
+      <h2 id="board-song"></h2>
+      <p id="board-count" role="status"></p>
+      <ol id="board-list"></ol>
+      <p id="board-more"></p>
+      <div class="actions">
+        <label class="check">Song <select id="board-songs"></select></label>
+        <button id="board-leave" class="quiet">Close the room</button>
+      </div>
+    </div>
+  </section>
+
   <section id="stage" hidden>
     <div id="screen">
       <video id="video" playsinline muted></video>
