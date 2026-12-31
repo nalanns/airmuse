@@ -1,3 +1,13 @@
+## [1.2.0](https://github.com/nalanns/airmuse/compare/v1.1.0...v1.2.0) (2026-12-31)
+
+### Features
+
+* unify all 28 songs into a single catalog ([fcea083](https://github.com/nalanns/airmuse/commit/fcea0832f7cc34b499f03b78aa6fb457ad390208))
+
+### Bug Fixes
+
+* open the Songs tab after sign-in ([6241e84](https://github.com/nalanns/airmuse/commit/6241e8459682707df61beaa979defa38e5200ffc))
+
 ## [1.1.0](https://github.com/nalanns/airmuse/compare/v1.0.1...v1.1.0) (2026-12-31)
 
 ### Features
