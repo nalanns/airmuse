@@ -179,4 +179,8 @@ class CoachTipSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CoachTip
-        fields = ["id", "text", "practice", "steps", "by_agent"]
+        fields = ["id", "question", "text", "practice", "steps", "by_agent"]
+
+
+class QuestionSerializer(serializers.Serializer):
+    question = serializers.CharField(max_length=300)

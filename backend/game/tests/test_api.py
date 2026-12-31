@@ -290,12 +290,13 @@ class SongTests(ApiTestCase):
         call_command("load_songs", own=Path("none"), stdout=StringIO())
         call_command("load_songs", own=Path("none"), stdout=StringIO())
         songs = self.client.get("/api/songs").data
-        self.assertEqual(len(songs), 13)
+        self.assertEqual(len(songs), 17)
         self.assertTrue(all(song["has_music"] for song in songs if song["slug"] != "fur-elise"))
         for song in songs:
             self.assertTrue(all(48 <= note["midi"] <= 84 for note in song["notes"]))
         words = {song["slug"]: "".join(n.get("text", "") for n in song["notes"]) for song in songs}
-        self.assertEqual([slug for slug, text in words.items() if not text], ["fur-elise"])
+        silent = [slug for slug, text in words.items() if not text]
+        self.assertEqual(silent, ["korobeiniki", "mountain-king", "can-can", "fur-elise"])
         self.assertTrue(words["uskudar"].startswith("Üsküdar’a gider iken\naldı da bir yağmur,\n"))
 
 

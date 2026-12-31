@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -51,7 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (agreed != true) return;
     try {
       await widget.session.api.approveLogin(code);
-      await HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
       _say('Connected. Look at the computer.');
     } on ApiException catch (error) {
       if (error.status == 401) await widget.session.expire();

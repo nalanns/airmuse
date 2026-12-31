@@ -63,6 +63,31 @@ class RoomTests(TestCase):
         with self.assertRaises(RoomError):
             self.room.start()
 
+    def test_solo_players_keep_their_best_round(self):
+        room = Room("ABCD", SONG, solo=True)
+        player = room.add_player("nalan")
+        self.assertFalse(room.record(player, 0, 0))
+        room.begin(player)
+        self.assertTrue(room.record(player, 0, 0))
+        self.assertTrue(room.record(player, 1, None))
+        self.assertTrue(room.wrong(player))
+        self.assertEqual(room.ranking()[0]["points"], 50)
+        self.assertTrue(room.end(player, [0, 0, 0, None], 2))
+        self.assertEqual(room.ranking()[0]["points"], 225)
+        self.assertEqual(room.ranking()[0]["accuracy"], 75)
+        room.begin(player)
+        self.assertTrue(room.end(player, [None] * 4, 0))
+        self.assertEqual((player.best[0], player.rounds), (225, 2))
+        self.assertFalse(room.end(player, [0] * 4, 0))
+
+    def test_solo_results_are_checked(self):
+        room = Room("ABCD", SONG, solo=True)
+        player = room.add_player("nalan")
+        for results, wrong in (([0] * 9, 0), ("x", 0), ([True, "0", 9999, {}], -5), (None, None)):
+            room.begin(player)
+            self.assertTrue(room.end(player, results, wrong))
+            self.assertEqual(player.best[0], 0, results)
+
     def test_codes_are_found_in_any_case(self):
         registry = RoomRegistry()
         room = registry.create(SONG)
@@ -127,6 +152,36 @@ class RoomSocketTests(TransactionTestCase):
         self.assertEqual((await self.wait_for(again, "joined"))["player_id"], joined["player_id"])
         await again.disconnect()
         await host.disconnect()
+
+    async def test_players_of_a_solo_room_play_when_they_want(self):
+        host, first, second = [await self.connect() for _ in range(3)]
+        await host.send_json_to(
+            {"type": "create", "token": self.token, "song": self.song.id, "solo": True}
+        )
+        state = await self.wait_for(host, "state")
+        self.assertTrue(state["solo"])
+        await host.send_json_to({"type": "start"})
+        self.assertIn("own phone", (await self.wait_for(host, "error"))["detail"])
+        await host.send_json_to({"type": "begin"})
+        self.assertIn("Join", (await self.wait_for(host, "error"))["detail"])
+
+        for socket, name in ((first, "ece"), (second, "berkay")):
+            await socket.send_json_to({"type": "join", "code": state["code"], "name": name})
+            await self.wait_for(socket, "state")
+        total = len(state["song"]["notes"])
+        await first.send_json_to({"type": "begin"})
+        await first.send_json_to({"type": "note", "index": 0, "error_ms": 0})
+        live = await self.wait_for(host, "players", lambda m: m["players"][0]["points"] == 100)
+        self.assertEqual(live["players"][0]["progress"], round(100 / total))
+        await first.send_json_to({"type": "end", "results": [0] * total, "wrong": 1})
+        done = await self.wait_for(host, "players", lambda m: m["players"][0]["rounds"] == 1)
+        self.assertEqual(done["players"][0]["points"], 100 * total - 25)
+        self.assertNotIn("progress", done["players"][0])
+
+        await host.send_json_to({"type": "song", "song": self.song.id})
+        await self.wait_for(first, "state", lambda m: m["players"][0]["points"] == 0)
+        for socket in (host, first, second):
+            await socket.disconnect()
 
     async def test_host_can_come_back(self):
         host = await self.connect()

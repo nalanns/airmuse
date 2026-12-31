@@ -24,6 +24,14 @@ if [ -f ../keys.env ]; then
   . ../keys.env
   set +a
 fi
+if command -v flutter >/dev/null; then
+  if [ ! -f ../web/tiles/index.html ] || [ -n "$(find ../mobile/lib ../mobile/web ../mobile/pubspec.yaml -newer ../web/tiles/index.html | head -1)" ]; then
+    echo "Building the tile game for the phones. This takes a minute or two."
+    sh ../build_tiles.sh || echo "The tile game could not be built. The live room uses the old phone page."
+  fi
+else
+  echo "Flutter is not here, so the live room uses the old phone page."
+fi
 export DJANGO_DEBUG=1
 address=$(ipconfig getifaddr en0 2>/dev/null || true)
 if [ -n "$address" ]; then

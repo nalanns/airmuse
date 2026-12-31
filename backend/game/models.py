@@ -97,9 +97,15 @@ class Score(models.Model):
 
 
 class CoachTip(models.Model):
-    score = models.OneToOneField(Score, models.CASCADE, related_name="tip")
+    score = models.ForeignKey(Score, models.CASCADE, related_name="tips")
+    question = models.CharField(max_length=300, blank=True)
     text = models.TextField()
     practice = models.ForeignKey(Song, models.SET_NULL, null=True, related_name="+")
     steps = models.JSONField(default=list)
     by_agent = models.BooleanField()
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint("score", condition=models.Q(question=""), name="one_first_tip")
+        ]

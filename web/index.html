@@ -107,6 +107,25 @@
     </div>
   </section>
 
+  <section id="board" hidden>
+    <div class="card join-card">
+      <h2>Scan to play</h2>
+      <div id="board-qr" class="qr"></div>
+      <p id="board-code" class="code"></p>
+      <p id="board-link"></p>
+    </div>
+    <div class="board-main">
+      <h2 id="board-song"></h2>
+      <p id="board-count" role="status"></p>
+      <ol id="board-list"></ol>
+      <p id="board-more"></p>
+      <div class="actions">
+        <label class="check">Song <select id="board-songs"></select></label>
+        <button id="board-leave" class="quiet">Close the room</button>
+      </div>
+    </div>
+  </section>
+
   <section id="stage" hidden>
     <div id="screen">
       <video id="video" playsinline muted></video>
@@ -128,9 +147,15 @@
         <p id="result-note"></p>
         <div id="coach" hidden>
           <button id="coach-ask">Ask the coach</button>
+          <p id="coach-said" hidden></p>
           <p id="coach-text" role="status"></p>
           <ul id="coach-steps"></ul>
           <button id="coach-practice" class="save" hidden>Play the practice level</button>
+          <form id="coach-question" hidden>
+            <button id="coach-voice" type="button">Ask with your voice</button>
+            <input id="coach-words" maxlength="300" autocomplete="off" aria-label="Your question" placeholder="or type a question">
+            <button id="coach-send">Send</button>
+          </form>
         </div>
         <div class="actions">
           <button id="again" class="primary">Play again</button>

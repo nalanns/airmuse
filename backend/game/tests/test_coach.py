@@ -175,6 +175,42 @@ class CoachTests(ApiTestCase):
         self.assertFalse(Song.objects.filter(pk=first.pk).exists())
         self.assertEqual(Song.objects.filter(slug__startswith=Song.PRACTICE).count(), 1)
 
+    @override_settings(COACH_KEY="test")
+    def test_the_player_can_ask_questions(self):
+        path = f"/api/scores/{self.score}/questions"
+        model = FakeModel(
+            {"content": "Hits went well.", "tool_calls": [call("get_performance")]},
+            {"content": "You did well."},
+            {"content": "Play the part at 0:04 slowly."},
+        )
+        with patch.object(agent.run_agent, "__defaults__", (model,)):
+            self.tip()
+            response = self.nalan.post(path, {"question": "What should I practise?"}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["text"], "Play the part at 0:04 slowly.")
+        self.assertEqual(response.data["question"], "What should I practise?")
+        said = [(message["role"], message["content"]) for message in model.seen[-1]]
+        self.assertEqual(
+            said[1:],
+            [
+                ("user", "I just finished a song. How did I do?"),
+                ("assistant", "You did well."),
+                ("user", "What should I practise?"),
+            ],
+        )
+        self.assertEqual(self.tip().data["text"], "You did well.")
+        for wrong in ({}, {"question": ""}, {"question": "x" * 301}):
+            self.assertEqual(self.nalan.post(path, wrong, format="json").status_code, 400)
+        self.assertEqual(
+            self.sign_up("other").post(path, {"question": "x"}, format="json").status_code, 404
+        )
+
+    def test_questions_need_the_ai_service(self):
+        path = f"/api/scores/{self.score}/questions"
+        response = self.nalan.post(path, {"question": "How did I do?"}, format="json")
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("right now", response.data["detail"])
+
     def test_only_the_player_gets_the_tip(self):
         self.assertEqual(self.tip(self.sign_up("other")).status_code, 404)
         self.assertEqual(self.tip(self.client).status_code, 401)

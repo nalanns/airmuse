@@ -8,6 +8,7 @@ import { savePlay } from "./play-log.js";
 import { drawQr } from "./qr.js";
 import { QuickTracker } from "./quick-tracker.js";
 import { RecordView } from "./record-view.js";
+import { Board, hasTiles } from "./board.js";
 import { RoomClient } from "./room-client.js";
 import { useOldRules } from "./scoring.js";
 import { groupsOn, shelfOf, songRows } from "./song-list.js";
@@ -85,6 +86,7 @@ function signIn({ token, username }) {
 
 function signOut() {
   leaveStage();
+  board.close();
   setToken(null);
   state.username = null;
   $("top").hidden = true;
@@ -161,6 +163,10 @@ async function openHome() {
   if (!songs) return;
   state.songs = songs;
   if (NEW) {
+    if (!state.opened) {
+      state.opened = true;
+      if (board.resume(songs)) return;
+    }
     openShelf(shelfOf(songs.find(song => song.id === state.song?.id) ?? songs[0]));
     return;
   }
@@ -385,6 +391,8 @@ async function publicAddress() {
   return config?.public_url || location.origin;
 }
 
+const board = new Board({ address: publicAddress, onLeave: () => openHome(), onError: toast });
+
 async function showLobby(room) {
   show("lobby");
   loadMusic(room.song.id).then(music => { state.roomMusic = music; });
@@ -473,6 +481,7 @@ function finishRoomSong(room) {
 
 function goHome() {
   leaveStage();
+  board.close();
   state.mode = null;
   $("points").hidden = false;
   openHome();
@@ -497,6 +506,7 @@ $("brand").onclick = goHome;
 $("play").onclick = () => prepare("play");
 $("sing").onclick = () => prepare("sing");
 $("host").onclick = async () => {
+  if (NEW && await hasTiles()) return board.open(state.songs, state.song);
   await unlockSound();
   openRoom(true);
 };
@@ -543,9 +553,13 @@ $("host-plays").onchange = event => {
 $("room-start").onclick = () => state.room.send({ type: "start" });
 $("room-leave").onclick = goHome;
 
+const onPhone = () =>
+  matchMedia("(hover: none) and (pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+
 async function begin() {
   const code = new URLSearchParams(location.search).get("login");
   if (code) return location.replace(`login.html?code=${encodeURIComponent(code)}`);
+  if (NEW && onPhone() && await hasTiles()) return location.replace("tiles/");
   if (!getToken()) return openLogin();
   const user = await api.get("me").catch(error => error);
   if (user.username) return signIn({ token: getToken(), username: user.username });

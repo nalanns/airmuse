@@ -20,6 +20,7 @@ urlpatterns = [
     path("songs/<int:song_id>/leaderboard", views.leaderboard),
     path("scores", views.submit_score),
     path("scores/<int:score_id>/coach", views.coach_tip),
+    path("scores/<int:score_id>/questions", views.ask_coach),
     path("coach/<int:tip_id>/voice", views.coach_voice),
     path("hand-recordings", views.save_hand_recording),
     path("play-recordings", views.save_play_recording),

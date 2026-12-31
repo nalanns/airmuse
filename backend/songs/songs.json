@@ -21,6 +21,34 @@
     "level": 2
   },
   {
+    "slug": "korobeiniki",
+    "title": "Korobeiniki",
+    "composer": "Russian folk song",
+    "file": "korobeiniki.mid",
+    "level": 2
+  },
+  {
+    "slug": "mountain-king",
+    "title": "In the Hall of the Mountain King",
+    "composer": "Edvard Grieg",
+    "file": "mountain_king.mid",
+    "level": 3
+  },
+  {
+    "slug": "can-can",
+    "title": "Can-Can",
+    "composer": "Jacques Offenbach",
+    "file": "can_can.mid",
+    "level": 3
+  },
+  {
+    "slug": "when-the-saints",
+    "title": "When the Saints Go Marching In",
+    "composer": "American spiritual",
+    "file": "when_the_saints.mid",
+    "level": 1
+  },
+  {
     "slug": "mary-had-a-little-lamb",
     "title": "Mary Had a Little Lamb",
     "composer": "Lowell Mason",
