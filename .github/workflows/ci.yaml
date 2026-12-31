@@ -67,7 +67,9 @@ jobs:
         with:
           channel: stable
       - run: sh build_tiles.sh
-      - run: docker compose up --build --detach --wait
+      - run: >
+          docker compose up --build --detach --wait ||
+          (sleep 10 && docker compose up --detach --wait)
       - run: curl --fail --insecure --silent https://localhost/api/health
       - run: curl --fail --insecure --silent https://localhost/tiles/ | grep flutter_bootstrap
       - run: >
