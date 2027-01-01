@@ -39,7 +39,7 @@ def analyze(score):
             "hit": len(hits),
             "hit_percent": round(100 * len(hits) / len(values)),
         }
-        if score.mode == Mode.PLAY and hits:
+        if score.mode != Mode.SING and hits:
             row["average_timing_ms"] = round(sum(hits) / len(hits))
         rows.append(row)
     return rows

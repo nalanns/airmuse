@@ -16,6 +16,7 @@ def digest(value):
 class Mode(models.TextChoices):
     PLAY = "play"
     SING = "sing"
+    TILES = "tiles"
 
 
 class SessionToken(models.Model):
@@ -89,6 +90,7 @@ class Score(models.Model):
     points = models.PositiveIntegerField()
     accuracy = models.PositiveSmallIntegerField()
     results = models.JSONField(default=list)
+    wrong_taps = models.PositiveSmallIntegerField(default=0, db_default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

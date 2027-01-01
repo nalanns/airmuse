@@ -14,21 +14,27 @@ class TileSong {
   TileSong.fromJson(Map<String, dynamic> json)
     : id = json['id'] as int,
       title = json['title'] as String,
+      practice = (json['slug'] as String? ?? '').startsWith('practice-'),
       composer = json['composer'] as String? ?? '',
       stars = json['level'] as int? ?? 0,
       level = Level.fromJson(json);
 
   final int id;
   final String title;
+  final bool practice;
   final String composer;
   final int stars;
   final Level level;
 }
 
-Future<List<TileSong>> fetchSongs() async {
+Future<List<TileSong>> fetchSongs([String? token]) async {
   final answer = await http
-      .get(Uri.base.resolve('/api/songs'))
+      .get(
+        Uri.base.resolve('/api/songs'),
+        headers: {if (token != null) 'Authorization': 'Bearer $token'},
+      )
       .timeout(const Duration(seconds: 15));
+  if (answer.statusCode == 401 && token != null) return fetchSongs();
   if (answer.statusCode != 200) throw http.ClientException('The songs did not load.');
   return [
     for (final song in jsonDecode(utf8.decode(answer.bodyBytes)) as List<dynamic>)
@@ -65,6 +71,8 @@ class SongsPage extends StatelessWidget {
     required this.onRetry,
     required this.onPlay,
     required this.onRoom,
+    this.username,
+    this.onSignOut,
   });
 
   final List<TileSong>? songs;
@@ -73,6 +81,8 @@ class SongsPage extends StatelessWidget {
   final VoidCallback onRetry;
   final ValueChanged<TileSong> onPlay;
   final VoidCallback onRoom;
+  final String? username;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context) {
@@ -121,12 +131,7 @@ class SongsPage extends StatelessWidget {
                   )
                 else
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      0,
-                      20,
-                      24 + MediaQuery.paddingOf(context).bottom,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     sliver: SliverList.builder(
                       itemCount: songs.length,
                       itemBuilder: (context, index) {
@@ -140,6 +145,16 @@ class SongsPage extends StatelessWidget {
                       },
                     ),
                   ),
+                if (username != null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: TextButton(onPressed: onSignOut, child: Text('Sign out $username')),
+                    ),
+                  ),
+                SliverToBoxAdapter(
+                  child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom),
+                ),
               ],
             ),
           ),
@@ -168,7 +183,7 @@ class _SongRow extends StatelessWidget {
       1 => 'Easy',
       2 => 'Medium',
       3 => 'Hard',
-      _ => 'My song',
+      _ => song.practice ? 'From your coach' : 'My song',
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

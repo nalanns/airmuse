@@ -1,5 +1,7 @@
+import io
 import json
 import logging
+import wave
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
@@ -8,15 +10,21 @@ from django.db.models import Max, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.decorators import (
+    api_view,
+    parser_classes,
+    permission_classes,
+    throttle_classes,
+)
 from rest_framework.exceptions import AuthenticationFailed, NotFound, ValidationError
+from rest_framework.parsers import BaseParser
 from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .coach.agent import CoachError, answer, coach
-from .coach.speech import SpeechError, speak
+from .coach.speech import SpeechError, listen, speak
 from .models import (
     LOGIN_CODE_LIFETIME,
     CoachTip,
@@ -43,6 +51,8 @@ from .serializers import (
 
 LEADERBOARD_SIZE = 20
 MAX_RECORDINGS = 20
+VOICE_RATE = 16000
+LONGEST_VOICE = 20
 
 log = logging.getLogger(__name__)
 
@@ -231,7 +241,8 @@ def submit_score(request):
     form.is_valid(raise_exception=True)
     song, mode = form.validated_data["song"], form.validated_data["mode"]
     results = form.validated_data["results"]
-    points, accuracy = summarize(mode, results)
+    wrong_taps = form.validated_data["wrong_taps"] if mode == Mode.TILES else 0
+    points, accuracy = summarize(mode, results, wrong_taps)
     previous = Score.objects.filter(user=request.user, song=song, mode=mode)
     best = previous.aggregate(best=Max("points"))["best"]
     score = Score.objects.create(
@@ -241,6 +252,7 @@ def submit_score(request):
         points=points,
         accuracy=accuracy,
         results=results,
+        wrong_taps=wrong_taps,
     )
     return Response(
         {**ScoreSerializer(score).data, "personal_best": best is None or points > best},
@@ -310,6 +322,35 @@ def coach_voice(request, tip_id):
         return HttpResponse(speak(tip.text), content_type="audio/mpeg")
     except SpeechError as error:
         return Response({"detail": str(error)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+class WavParser(BaseParser):
+    media_type = "audio/wav"
+
+    def parse(self, stream, media_type=None, parser_context=None):
+        return stream.read(2 * VOICE_RATE * LONGEST_VOICE + 1000)
+
+
+@api_view(["POST"])
+@parser_classes([WavParser])
+@throttle_classes([CoachThrottle])
+def write_question(request):
+    try:
+        with wave.open(io.BytesIO(request.data or b"")) as sound:
+            shape = sound.getnchannels(), sound.getsampwidth(), sound.getframerate()
+            seconds = sound.getnframes() / sound.getframerate()
+    except (wave.Error, EOFError) as error:
+        raise ValidationError({"detail": "Send the question as a wav file."}) from error
+    if shape != (1, 2, VOICE_RATE) or seconds > LONGEST_VOICE:
+        raise ValidationError({"detail": "Send at most 20 seconds of 16 kHz mono sound."})
+    try:
+        return Response({"text": listen(request.data)})
+    except SpeechError as error:
+        log.warning("%s", error)
+        return Response(
+            {"detail": "The coach cannot hear you right now. Type the question."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
 
 def save_recording(folder, name, form):

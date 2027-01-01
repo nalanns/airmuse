@@ -112,6 +112,7 @@ class SubmitScoreSerializer(serializers.Serializer):
     song = serializers.PrimaryKeyRelatedField(queryset=Song.objects.all())
     mode = serializers.ChoiceField(Mode.choices)
     results = serializers.ListField(child=serializers.FloatField(allow_null=True), max_length=2000)
+    wrong_taps = serializers.IntegerField(min_value=0, max_value=10000, default=0)
 
     def validate(self, data):
         if len(data["results"]) != len(data["song"].notes):

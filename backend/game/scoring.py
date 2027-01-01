@@ -7,6 +7,7 @@ NOTE_POINTS = 50
 TIMING_POINTS = 50
 SING_FULL_RATIO = 0.7
 SING_HIT_RATIO = 0.35
+MISTAKE_POINTS = 25
 
 
 def _round(value):
@@ -31,9 +32,11 @@ def is_hit(mode, value):
     return play_points(value) > 0
 
 
-def summarize(mode, results):
+def summarize(mode, results, wrong_taps=0):
     points_for = sing_points if mode == Mode.SING else play_points
     points = sum(points_for(value) for value in results)
     hits = sum(is_hit(mode, value) for value in results)
+    if mode == Mode.TILES:
+        points = max(0, points - MISTAKE_POINTS * (len(results) - hits + wrong_taps))
     accuracy = _round(100 * hits / len(results)) if results else 0
     return points, accuracy

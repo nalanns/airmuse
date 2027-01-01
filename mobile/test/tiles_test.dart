@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:airmuse/api.dart';
 import 'package:airmuse/session.dart';
 import 'package:airmuse/tiles/app.dart';
 import 'package:airmuse/tiles/level.dart';
@@ -9,7 +11,10 @@ import 'package:airmuse/tiles/room.dart';
 import 'package:airmuse/tiles/round.dart';
 import 'package:airmuse/tiles/songs.dart';
 import 'package:airmuse/tiles/sounds.dart';
+import 'package:airmuse/tiles/voice.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stream_channel/stream_channel.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -37,6 +42,29 @@ class FakeSounds implements Sounds {
 
   @override
   void wrong() => mistakes++;
+}
+
+class FakeVoice implements Voice {
+  bool allowed = false;
+  final log = <String>[];
+
+  @override
+  bool get available => true;
+
+  @override
+  Future<void> start(void Function() onLimit) async {
+    if (!allowed) throw StateError('denied');
+    log.add('start');
+  }
+
+  @override
+  Future<Uint8List> finish() async {
+    log.add('finish');
+    return Uint8List.fromList([1, 2, 3]);
+  }
+
+  @override
+  void cancel() => log.add('cancel');
 }
 
 class FakeChannel extends StreamChannelMixin<dynamic> implements WebSocketChannel {
@@ -313,6 +341,114 @@ void main() {
     await tester.tap(find.text('Join a room'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNWidgets(2));
+    room.dispose();
+  });
+
+  testWidgets('the coach answers on the phone and gives a practice level', (tester) async {
+    tester.view
+      ..physicalSize = const Size(400, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dispatcher = tester.platformDispatcher
+      ..accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    final calls = <(String, Map<String, dynamic>)>[];
+    final voice = FakeVoice();
+    var broken = true;
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      if (path == '/api/coach/listen') {
+        expect(request.bodyBytes, [1, 2, 3]);
+        return http.Response('{"text": "What next?"}', 200);
+      }
+      final body = request.body.isEmpty ? '{}' : request.body;
+      calls.add((path, jsonDecode(body) as Map<String, dynamic>));
+      if (path == '/api/scores' && broken) {
+        broken = false;
+        return http.Response('{"detail": "Busy."}', 503);
+      }
+      final answer = switch (path) {
+        '/api/auth/register' => {'token': 'key', 'username': 'nalan'},
+        '/api/scores' => {'id': 9},
+        '/api/scores/9/coach' => {
+          'text': 'Nice start.',
+          'by_agent': true,
+          'practice': {..._song, 'id': 7, 'slug': 'practice-1', 'title': 'Practice: Scale'},
+        },
+        _ => {'question': 'Was I late?', 'text': 'A little.', 'by_agent': true},
+      };
+      return http.Response(jsonEncode(answer), 200);
+    });
+    final session = Session(Api(client), MemoryStorage());
+    await session.load();
+    session.api.server = 'http://localhost';
+    final room = TileRoom(connect: () => FakeChannel(_answer), storage: MemoryStorage());
+    await tester.pumpWidget(
+      TilesApp(
+        room: room,
+        sounds: FakeSounds(),
+        session: session,
+        voice: voice,
+        songs: () async => [TileSong.fromJson(_song)],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scale'));
+    await tester.pump();
+    for (var i = 0; i < 70; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ask the coach'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'nalan');
+    await tester.enterText(find.byType(TextField).last, 'secret12');
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Busy.'), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nice start.'), findsOneWidget);
+    expect(calls.last.$1, '/api/scores/9/coach');
+    final score = calls.lastWhere((call) => call.$1 == '/api/scores').$2;
+    expect(score['mode'], 'tiles');
+    expect(score['results'], List.filled(5, null));
+
+    await tester.enterText(find.byType(TextField), 'Was I late?');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(find.text('A little.'), findsOneWidget);
+    expect(calls.last.$2, {'question': 'Was I late?'});
+
+    final speak = find.text('Ask with your voice');
+    await tester.ensureVisible(speak);
+    await tester.tap(speak);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('The microphone did not start'), findsOneWidget);
+    voice.allowed = true;
+    await tester.ensureVisible(speak);
+    await tester.tap(speak);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop and ask'));
+    await tester.pumpAndSettle();
+    expect(voice.log, ['start', 'finish']);
+    expect(calls.last.$2, {'question': 'What next?'});
+
+    await tester.tap(find.text('Play my practice level'));
+    await tester.pump();
+    for (var i = 0; i < 70; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Practice: Scale'), findsOneWidget);
+    expect(calls.last.$1, '/api/scores');
+    expect(calls.last.$2['song'], 7);
+    await tester.tap(find.text('All songs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out nalan'));
+    await tester.pumpAndSettle();
+    expect(session.signedIn, isFalse);
+    expect(find.text('Sign out nalan'), findsNothing);
     room.dispose();
   });
 
