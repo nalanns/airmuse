@@ -32,6 +32,19 @@ class RankingRow {
   final int points;
 }
 
+class CoachTip {
+  CoachTip.fromJson(Map<String, dynamic> json)
+    : question = json['question'] as String? ?? '',
+      text = json['text'] as String,
+      byAgent = json['by_agent'] as bool,
+      practice = json['practice'] as Map<String, dynamic>?;
+
+  final String question;
+  final String text;
+  final bool byAgent;
+  final Map<String, dynamic>? practice;
+}
+
 class ScoreEntry {
   ScoreEntry.fromJson(Map<String, dynamic> json)
     : song = json['song'] as String,

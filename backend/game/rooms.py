@@ -3,14 +3,13 @@ import secrets
 import time
 
 from .models import Mode
-from .scoring import play_points, summarize
+from .scoring import MISTAKE_POINTS, play_points, summarize
 
 CODE_LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ"
 MAX_PLAYERS = 60
 MAX_AGE = 3 * 60 * 60
 COUNTDOWN = 5
 GRACE = 1.5
-MISTAKE_POINTS = 25
 MAX_WRONG = 10_000
 
 LOBBY, PLAYING, FINISHED = "lobby", "playing", "finished"

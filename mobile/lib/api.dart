@@ -23,7 +23,12 @@ class Api {
   String? server;
   String? token;
 
-  Future<Object?> _send(String method, String path, [Map<String, Object?>? body]) async {
+  Future<Object?> _send(
+    String method,
+    String path, [
+    Map<String, Object?>? body,
+    Duration wait = const Duration(seconds: 10),
+  ]) async {
     final request = http.Request(method, Uri.parse('$server/api/$path'));
     request.headers['Content-Type'] = 'application/json';
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
@@ -31,7 +36,7 @@ class Api {
 
     final http.Response response;
     try {
-      final streamed = await _client.send(request).timeout(const Duration(seconds: 10));
+      final streamed = await _client.send(request).timeout(wait);
       response = await http.Response.fromStream(streamed);
     } on TimeoutException {
       throw const ApiException('The server did not answer. Check the connection.');
@@ -92,6 +97,26 @@ class Api {
     final me = data['me'] as Map<String, dynamic>?;
     if (me != null && (me['rank'] as int) > rows.length) rows.add(RankingRow.fromJson(me));
     return rows;
+  }
+
+  Future<int> submitTiles(int songId, List<int?> results, int wrongTaps) async {
+    final data = await _send('POST', 'scores', {
+      'song': songId,
+      'mode': 'tiles',
+      'results': results,
+      'wrong_taps': wrongTaps,
+    }) as Map<String, dynamic>;
+    return data['id'] as int;
+  }
+
+  Future<CoachTip> coach(int scoreId, [String question = '']) async {
+    final data = await _send(
+      'POST',
+      question.isEmpty ? 'scores/$scoreId/coach' : 'scores/$scoreId/questions',
+      {if (question.isNotEmpty) 'question': question},
+      const Duration(seconds: 90),
+    ) as Map<String, dynamic>;
+    return CoachTip.fromJson(data);
   }
 
   Future<List<ScoreEntry>> myScores() async {

@@ -231,7 +231,8 @@ def submit_score(request):
     form.is_valid(raise_exception=True)
     song, mode = form.validated_data["song"], form.validated_data["mode"]
     results = form.validated_data["results"]
-    points, accuracy = summarize(mode, results)
+    wrong_taps = form.validated_data["wrong_taps"] if mode == Mode.TILES else 0
+    points, accuracy = summarize(mode, results, wrong_taps)
     previous = Score.objects.filter(user=request.user, song=song, mode=mode)
     best = previous.aggregate(best=Max("points"))["best"]
     score = Score.objects.create(
@@ -241,6 +242,7 @@ def submit_score(request):
         points=points,
         accuracy=accuracy,
         results=results,
+        wrong_taps=wrong_taps,
     )
     return Response(
         {**ScoreSerializer(score).data, "personal_best": best is None or points > best},

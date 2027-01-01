@@ -6,6 +6,7 @@ import urllib.request
 
 from django.conf import settings
 
+from ..models import Mode
 from .sections import analyze, weakest
 from .tools import Toolbox, schemas
 
@@ -22,7 +23,10 @@ REMINDER = (
     "the sections and a number for the speed, or answer again without mentioning one."
 )
 INSTRUCTIONS = """You are the coach of AirMuse, a music game. In "play" mode the player pinches \
-notes in the air with one hand. In "sing" mode the player sings. A song has numbered sections.
+notes in the air with one hand. In "sing" mode the player sings. In "tiles" mode the player taps \
+falling tiles in four columns on a phone: say "tap" and "tile", and never mention pinching, \
+hands in the air or singing. Every missed tile and every wrong tap costs 25 points. \
+A song has numbered sections.
 First call get_performance. You may call get_history and get_ranking. If a section is below \
 90 percent, call make_practice_level once for the weakest section, slower when the result is weak. \
 If the song is already a practice level with more than 80 percent, build nothing and send \
@@ -144,7 +148,7 @@ def simple_tip(score):
     toolbox = Toolbox(score)
     rows = analyze(score)
     weak = weakest(rows)
-    text = f"You hit {score.accuracy}% of the notes."
+    text = f"You hit {score.accuracy}% of the {'tiles' if score.mode == Mode.TILES else 'notes'}."
     late = [row["average_timing_ms"] for row in rows if "average_timing_ms" in row]
     if late and abs(average := round(sum(late) / len(late))) >= 40:
         text += f" You are {abs(average)} ms {'late' if average > 0 else 'early'} on average."

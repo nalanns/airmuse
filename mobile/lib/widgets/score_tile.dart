@@ -13,6 +13,11 @@ class ScoreTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sing = score.mode == 'sing';
+    final (label, icon) = switch (score.mode) {
+      'sing' => ('Sing', Icons.mic),
+      'tiles' => ('Tiles', Icons.touch_app),
+      _ => ('Play', Icons.back_hand),
+    };
     String two(int value) => value.toString().padLeft(2, '0');
     final time = '${two(score.createdAt.hour)}:${two(score.createdAt.minute)}';
     return Container(
@@ -36,12 +41,9 @@ class ScoreTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Icon(sing ? Icons.mic : Icons.back_hand, size: 14, color: muted),
+                    Icon(icon, size: 14, color: muted),
                     const SizedBox(width: 6),
-                    Text(
-                      '${sing ? 'Sing' : 'Play'}  $time',
-                      style: const TextStyle(fontSize: 14, color: muted),
-                    ),
+                    Text('$label  $time', style: const TextStyle(fontSize: 14, color: muted)),
                   ],
                 ),
               ],

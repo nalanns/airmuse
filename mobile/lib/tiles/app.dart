@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../api.dart';
+import '../session.dart';
 import '../theme.dart';
+import 'coach.dart';
 import 'game_page.dart';
 import 'level.dart';
 import 'pages.dart';
@@ -17,12 +20,14 @@ class TilesApp extends StatelessWidget {
     required this.room,
     required this.sounds,
     this.songs = fetchSongs,
+    this.session,
     this.code,
   });
 
   final TileRoom room;
   final Sounds sounds;
   final Future<List<TileSong>> Function() songs;
+  final Session? session;
   final String? code;
 
   @override
@@ -30,16 +35,23 @@ class TilesApp extends StatelessWidget {
     title: 'AirMuse Tiles',
     debugShowCheckedModeBanner: false,
     theme: buildTheme(),
-    home: _Home(room: room, sounds: sounds, songs: songs, code: code),
+    home: _Home(room: room, sounds: sounds, songs: songs, session: session, code: code),
   );
 }
 
 class _Home extends StatefulWidget {
-  const _Home({required this.room, required this.sounds, required this.songs, this.code});
+  const _Home({
+    required this.room,
+    required this.sounds,
+    required this.songs,
+    this.session,
+    this.code,
+  });
 
   final TileRoom room;
   final Sounds sounds;
   final Future<List<TileSong>> Function() songs;
+  final Session? session;
   final String? code;
 
   @override
@@ -58,11 +70,14 @@ class _HomeState extends State<_Home> {
   List<TileSong>? _songs;
   bool _failed = false;
   TileSong? _song;
+  Future<int>? _score;
+  bool _coach = false;
 
   @override
   void initState() {
     super.initState();
     widget.room.addListener(_follow);
+    widget.session?.addListener(_changeAccount);
     _start();
   }
 
@@ -82,7 +97,13 @@ class _HomeState extends State<_Home> {
     setState(() => _failed = false);
     try {
       final songs = await widget.songs();
-      if (mounted) setState(() => _songs = songs);
+      if (!mounted) return;
+      setState(
+        () => _songs = [
+          ...songs.where((song) => song.practice),
+          ...songs.where((song) => !song.practice),
+        ],
+      );
     } on Exception {
       if (mounted) setState(() => _failed = true);
     }
@@ -93,12 +114,33 @@ class _HomeState extends State<_Home> {
     _play();
   }
 
-  void _showSongs() => setState(() {
-    _playing = false;
-    _last = null;
-    _song = null;
-    _inRoom = false;
-  });
+  void _showSongs() {
+    setState(() {
+      _playing = false;
+      _last = null;
+      _song = null;
+      _coach = false;
+      _inRoom = false;
+    });
+    if (widget.session?.signedIn ?? false) _loadSongs();
+  }
+
+  void _changeAccount() {
+    if (!mounted) return;
+    setState(() => _score = null);
+    if (_ready) _loadSongs();
+  }
+
+  Future<int> _sendScore() async {
+    final (session, song, round) = (widget.session!, _song!, _last!);
+    final sending = _score ??= session.api.submitTiles(song.id, round.results, round.wrong);
+    try {
+      return await sending;
+    } on ApiException {
+      if (_score == sending) _score = null;
+      rethrow;
+    }
+  }
 
   void _follow() {
     if (!mounted) return;
@@ -113,6 +155,7 @@ class _HomeState extends State<_Home> {
   @override
   void dispose() {
     widget.room.removeListener(_follow);
+    widget.session?.removeListener(_changeAccount);
     super.dispose();
   }
 
@@ -121,6 +164,8 @@ class _HomeState extends State<_Home> {
     setState(() {
       _game++;
       _playing = true;
+      _coach = false;
+      _score = null;
     });
   }
 
@@ -152,6 +197,7 @@ class _HomeState extends State<_Home> {
   }
 
   Widget _alone() {
+    final session = widget.session;
     final song = _song;
     final last = _last;
     if (song == null) {
@@ -162,6 +208,8 @@ class _HomeState extends State<_Home> {
         onRetry: _loadSongs,
         onPlay: _pick,
         onRoom: () => setState(() => _inRoom = true),
+        username: session?.username,
+        onSignOut: session?.signOut,
       );
     }
     if (_playing || last == null) {
@@ -174,7 +222,20 @@ class _HomeState extends State<_Home> {
           _playing = false;
           _last = round;
           unawaited(_best.add(song, round.points));
+          if (session?.signedIn ?? false) _sendScore().ignore();
         }),
+      );
+    }
+    if (_coach && session != null) {
+      if (!session.signedIn) return AccountPage(session: session, onSongs: _showSongs);
+      return CoachPage(
+        key: ValueKey((_game, session.username)),
+        session: session,
+        title: song.title,
+        score: _sendScore,
+        onPractice: _pick,
+        onAgain: _play,
+        onSongs: _showSongs,
       );
     }
     return ResultPage(
@@ -183,6 +244,7 @@ class _HomeState extends State<_Home> {
       best: _best.of(song),
       onPlay: _play,
       onSongs: _showSongs,
+      onCoach: session == null ? null : () => setState(() => _coach = true),
     );
   }
 }

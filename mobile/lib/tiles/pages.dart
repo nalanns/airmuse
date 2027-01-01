@@ -19,8 +19,9 @@ String placeName(int number) {
   return '$number$ending';
 }
 
-class _Page extends StatelessWidget {
-  const _Page({
+class TilePage extends StatelessWidget {
+  const TilePage({
+    super.key,
     required this.button,
     required this.onPressed,
     required this.child,
@@ -117,7 +118,7 @@ class _JoinPageState extends State<JoinPage> {
   @override
   Widget build(BuildContext context) {
     final error = widget.room.error;
-    return _Page(
+    return TilePage(
       button: widget.room.joining ? 'Joining…' : 'Join',
       onPressed: widget.room.joining ? null : _join,
       onSongs: widget.onSongs,
@@ -168,7 +169,7 @@ class LobbyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Page(
+    return TilePage(
       button: 'Play',
       onPressed: onPlay,
       top: 0.28,
@@ -199,19 +200,21 @@ class ResultPage extends StatelessWidget {
     this.room,
     this.best = 0,
     this.onSongs,
+    this.onCoach,
   });
 
   final String title;
   final TileRoom? room;
   final int best;
   final VoidCallback? onSongs;
+  final VoidCallback? onCoach;
   final TileRound round;
   final VoidCallback onPlay;
 
   @override
   Widget build(BuildContext context) {
     final room = this.room;
-    return _Page(
+    return TilePage(
       button: 'Play again',
       onPressed: onPlay,
       onSongs: onSongs,
@@ -257,6 +260,15 @@ class ResultPage extends StatelessWidget {
               textAlign: TextAlign.center,
               style: heading(24),
             ),
+          if (onCoach != null) ...[
+            const SizedBox(height: 28),
+            FilledButton.icon(
+              onPressed: onCoach,
+              style: FilledButton.styleFrom(backgroundColor: teal, foregroundColor: ink),
+              icon: const Icon(Icons.auto_awesome_rounded),
+              label: const Text('Ask the coach'),
+            ),
+          ],
         ],
       ),
     );

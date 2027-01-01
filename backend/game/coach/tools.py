@@ -2,6 +2,7 @@ import logging
 
 from django.db.models import Max
 
+from ..models import Mode
 from .sections import analyze, make_practice, weakest
 
 log = logging.getLogger(__name__)
@@ -63,11 +64,13 @@ class Toolbox:
 
     def get_performance(self):
         score, rows = self.score, analyze(self.score)
+        taps = {"wrong_taps": score.wrong_taps} if score.mode == Mode.TILES else {}
         return {
             "song": score.song.title,
             "mode": score.mode,
             "points": score.points,
             "hit_percent": score.accuracy,
+            **taps,
             "weakest_section": weakest(rows)["section"],
             "sections": rows,
         }
