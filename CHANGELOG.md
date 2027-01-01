@@ -1,3 +1,10 @@
+## [1.3.0](https://github.com/nalanns/airmuse/compare/v1.2.0...v1.3.0) (2027-01-01)
+
+### Features
+
+* ask the coach by voice on the phone ([f817a5c](https://github.com/nalanns/airmuse/commit/f817a5c7220f77671eea12850fe3aaca5f5d6e3f))
+* bring the AI coach to the tile game on the phone ([8645078](https://github.com/nalanns/airmuse/commit/8645078f6cc38e18736d4c5769612e14e517db67))
+
 ## [1.2.0](https://github.com/nalanns/airmuse/compare/v1.1.0...v1.2.0) (2026-12-31)
 
 ### Features
