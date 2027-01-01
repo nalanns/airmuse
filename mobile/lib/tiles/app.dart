@@ -13,6 +13,7 @@ import 'room.dart';
 import 'round.dart';
 import 'songs.dart';
 import 'sounds.dart';
+import 'voice.dart';
 
 class TilesApp extends StatelessWidget {
   const TilesApp({
@@ -21,6 +22,7 @@ class TilesApp extends StatelessWidget {
     required this.sounds,
     this.songs = fetchSongs,
     this.session,
+    this.voice,
     this.code,
   });
 
@@ -28,6 +30,7 @@ class TilesApp extends StatelessWidget {
   final Sounds sounds;
   final Future<List<TileSong>> Function() songs;
   final Session? session;
+  final Voice? voice;
   final String? code;
 
   @override
@@ -35,7 +38,14 @@ class TilesApp extends StatelessWidget {
     title: 'AirMuse Tiles',
     debugShowCheckedModeBanner: false,
     theme: buildTheme(),
-    home: _Home(room: room, sounds: sounds, songs: songs, session: session, code: code),
+    home: _Home(
+      room: room,
+      sounds: sounds,
+      songs: songs,
+      session: session,
+      voice: voice ?? Voice(),
+      code: code,
+    ),
   );
 }
 
@@ -44,6 +54,7 @@ class _Home extends StatefulWidget {
     required this.room,
     required this.sounds,
     required this.songs,
+    required this.voice,
     this.session,
     this.code,
   });
@@ -52,6 +63,7 @@ class _Home extends StatefulWidget {
   final Sounds sounds;
   final Future<List<TileSong>> Function() songs;
   final Session? session;
+  final Voice voice;
   final String? code;
 
   @override
@@ -231,6 +243,7 @@ class _HomeState extends State<_Home> {
       return CoachPage(
         key: ValueKey((_game, session.username)),
         session: session,
+        voice: widget.voice,
         title: song.title,
         score: _sendScore,
         onPractice: _pick,

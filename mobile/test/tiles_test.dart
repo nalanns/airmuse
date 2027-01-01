@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:airmuse/api.dart';
 import 'package:airmuse/session.dart';
@@ -10,6 +11,7 @@ import 'package:airmuse/tiles/room.dart';
 import 'package:airmuse/tiles/round.dart';
 import 'package:airmuse/tiles/songs.dart';
 import 'package:airmuse/tiles/sounds.dart';
+import 'package:airmuse/tiles/voice.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -40,6 +42,29 @@ class FakeSounds implements Sounds {
 
   @override
   void wrong() => mistakes++;
+}
+
+class FakeVoice implements Voice {
+  bool allowed = false;
+  final log = <String>[];
+
+  @override
+  bool get available => true;
+
+  @override
+  Future<void> start(void Function() onLimit) async {
+    if (!allowed) throw StateError('denied');
+    log.add('start');
+  }
+
+  @override
+  Future<Uint8List> finish() async {
+    log.add('finish');
+    return Uint8List.fromList([1, 2, 3]);
+  }
+
+  @override
+  void cancel() => log.add('cancel');
 }
 
 class FakeChannel extends StreamChannelMixin<dynamic> implements WebSocketChannel {
@@ -328,9 +353,14 @@ void main() {
       ..accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
     final calls = <(String, Map<String, dynamic>)>[];
+    final voice = FakeVoice();
     var broken = true;
     final client = MockClient((request) async {
       final path = request.url.path;
+      if (path == '/api/coach/listen') {
+        expect(request.bodyBytes, [1, 2, 3]);
+        return http.Response('{"text": "What next?"}', 200);
+      }
       final body = request.body.isEmpty ? '{}' : request.body;
       calls.add((path, jsonDecode(body) as Map<String, dynamic>));
       if (path == '/api/scores' && broken) {
@@ -358,6 +388,7 @@ void main() {
         room: room,
         sounds: FakeSounds(),
         session: session,
+        voice: voice,
         songs: () async => [TileSong.fromJson(_song)],
       ),
     );
@@ -388,6 +419,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('A little.'), findsOneWidget);
     expect(calls.last.$2, {'question': 'Was I late?'});
+
+    final speak = find.text('Ask with your voice');
+    await tester.ensureVisible(speak);
+    await tester.tap(speak);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('The microphone did not start'), findsOneWidget);
+    voice.allowed = true;
+    await tester.ensureVisible(speak);
+    await tester.tap(speak);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop and ask'));
+    await tester.pumpAndSettle();
+    expect(voice.log, ['start', 'finish']);
+    expect(calls.last.$2, {'question': 'What next?'});
 
     await tester.tap(find.text('Play my practice level'));
     await tester.pump();

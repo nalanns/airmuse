@@ -74,7 +74,7 @@ The model is Nemotron on NVIDIA NIM. `COACH_URL`, `COACH_MODEL` and `COACH_KEY` 
 
 Questions to the coach go through Whisper (`onnx-community/whisper-base` from Hugging Face, run in the browser with Transformers.js). The first question downloads the model, about 100 MB, so ask one question before a demo. The agent then answers with the same tools and remembers the last four questions about that song.
 
-The tile game on the phone has the same coach. After a song the player signs in, gets a tip about the taps, asks questions in writing and plays the practice level as tiles. Tile scores have their own mode and ranking.
+The tile game on the phone has the same coach. After a song the player signs in, gets a tip about the taps, asks questions by voice or in writing and plays the practice level as tiles. Tile scores have their own mode and ranking. Azure Speech writes the spoken question down. The microphone needs `https`, so the voice button only shows on the public site.
 
 ## Phone app
 

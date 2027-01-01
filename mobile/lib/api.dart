@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -28,11 +29,16 @@ class Api {
     String path, [
     Map<String, Object?>? body,
     Duration wait = const Duration(seconds: 10),
+    Uint8List? sound,
   ]) async {
     final request = http.Request(method, Uri.parse('$server/api/$path'));
     request.headers['Content-Type'] = 'application/json';
     if (token != null) request.headers['Authorization'] = 'Bearer $token';
     if (body != null) request.body = jsonEncode(body);
+    if (sound != null) {
+      request.headers['Content-Type'] = 'audio/wav';
+      request.bodyBytes = sound;
+    }
 
     final http.Response response;
     try {
@@ -117,6 +123,17 @@ class Api {
       const Duration(seconds: 90),
     ) as Map<String, dynamic>;
     return CoachTip.fromJson(data);
+  }
+
+  Future<String> listen(Uint8List sound) async {
+    final data = await _send(
+      'POST',
+      'coach/listen',
+      null,
+      const Duration(seconds: 30),
+      sound,
+    ) as Map<String, dynamic>;
+    return data['text'] as String;
   }
 
   Future<List<ScoreEntry>> myScores() async {

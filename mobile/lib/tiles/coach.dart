@@ -6,6 +6,7 @@ import '../session.dart';
 import '../theme.dart';
 import 'pages.dart';
 import 'songs.dart';
+import 'voice.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key, required this.session, required this.onSongs});
@@ -100,6 +101,7 @@ class CoachPage extends StatefulWidget {
   const CoachPage({
     super.key,
     required this.session,
+    required this.voice,
     required this.title,
     required this.score,
     required this.onPractice,
@@ -108,6 +110,7 @@ class CoachPage extends StatefulWidget {
   });
 
   final Session session;
+  final Voice voice;
   final String title;
   final Future<int> Function() score;
   final ValueChanged<TileSong> onPractice;
@@ -125,6 +128,7 @@ class _CoachPageState extends State<CoachPage> {
   String? _error;
   TileSong? _practice;
   bool _busy = false;
+  bool _listening = false;
 
   @override
   void initState() {
@@ -134,6 +138,7 @@ class _CoachPageState extends State<CoachPage> {
 
   @override
   void dispose() {
+    if (_listening) widget.voice.cancel();
     _question.dispose();
     super.dispose();
   }
@@ -161,6 +166,49 @@ class _CoachPageState extends State<CoachPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _listen() async {
+    if (_busy) return;
+    if (_listening) return _hear();
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _error = null);
+    try {
+      await widget.voice.start(_hear);
+      if (!mounted) return widget.voice.cancel();
+      setState(() => _listening = true);
+    } on Object {
+      if (!mounted) return;
+      setState(() => _error = 'The microphone did not start. Allow it, or type the question.');
+    }
+  }
+
+  Future<void> _hear() async {
+    if (!_listening || !mounted) return;
+    setState(() {
+      _listening = false;
+      _busy = true;
+      _asked = null;
+    });
+    var question = '';
+    String? problem;
+    try {
+      question = await widget.session.api.listen(await widget.voice.finish());
+      if (question.trim().isEmpty) problem = 'I heard no question. Try again, a bit louder.';
+    } on ApiException catch (error) {
+      if (error.status == 401) return widget.session.expire();
+      problem = error.message;
+    } on Object {
+      problem = 'The sound could not be read. Type the question.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _error = problem;
+    });
+    if (problem != null) return;
+    _question.text = question;
+    await _ask(question.trim());
   }
 
   void _send() {
@@ -213,7 +261,11 @@ class _CoachPageState extends State<CoachPage> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(
-                      _tips.isEmpty ? 'Looking at every tile you played…' : 'Thinking…',
+                      _tips.isEmpty
+                          ? 'Looking at every tile you played…'
+                          : asked == null
+                          ? 'Writing your question down…'
+                          : 'Thinking…',
                       style: const TextStyle(fontSize: 17, color: muted),
                     ),
                   ),
@@ -226,12 +278,12 @@ class _CoachPageState extends State<CoachPage> {
             const SizedBox(height: 10),
             TextField(
               controller: _question,
-              enabled: !_busy,
+              enabled: !_busy && !_listening,
               maxLength: 300,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _send(),
               decoration: InputDecoration(
-                labelText: 'Ask the coach in English',
+                labelText: _listening ? 'Listening…' : 'Ask the coach in English',
                 counterText: '',
                 suffixIcon: IconButton(
                   onPressed: _busy ? null : _send,
@@ -241,6 +293,18 @@ class _CoachPageState extends State<CoachPage> {
                 ),
               ),
             ),
+            if (widget.voice.available) ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _busy ? null : _listen,
+                style: FilledButton.styleFrom(
+                  backgroundColor: _listening ? coral : teal,
+                  foregroundColor: ink,
+                ),
+                icon: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded),
+                label: Text(_listening ? 'Stop and ask' : 'Ask with your voice'),
+              ),
+            ],
           ],
         ],
       ),
